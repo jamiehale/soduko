@@ -21,7 +21,7 @@ const theme = {
       cell: 'white',
     },
     mark: {
-      text: '#3f51b5',
+      text: '#283593',
       cell: 'white',
     },
     strike: {
