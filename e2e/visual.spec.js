@@ -156,10 +156,13 @@ test.describe('cell state colors', () => {
     expect(states[17]).toMatchObject({ background: COLORS.error, color: COLORS.indigo });
   });
 
-  test('pencil marks use the player-value color', async ({ page }) => {
+  test('pencil marks are dark indigo and bold', async ({ page }) => {
     await open(page, EMPTY, { marks: { 0: [5] } });
-    const color = await page.locator('[data-cell="0"] p').first().evaluate((el) => getComputedStyle(el).color);
-    expect(color).toBe(COLORS.indigo);
+    const style = await page.locator('[data-cell="0"] p').first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { color: s.color, weight: s.fontWeight };
+    });
+    expect(style).toEqual({ color: COLORS.mark, weight: '600' });
     expect((await cellState(page, 0)).background).toBe(COLORS.white);
   });
 });

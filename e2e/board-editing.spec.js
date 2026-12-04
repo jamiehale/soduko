@@ -670,10 +670,10 @@ test.describe('struck marks', () => {
     await open(page, undefined, { marks: { 0: [1] }, strikes: { 0: [5] } });
     const styles = await cell(page, 0).evaluate((el) => [0, 4].map((i) => {
       const slot = getComputedStyle(el.firstElementChild.children[i]);
-      return { line: slot.textDecorationLine, lineColor: slot.textDecorationColor, color: slot.color };
+      return { line: slot.textDecorationLine, lineColor: slot.textDecorationColor, color: slot.color, weight: slot.fontWeight };
     }));
-    expect(styles[0]).toMatchObject({ line: 'none', color: COLORS.indigo });
-    expect(styles[1]).toEqual({ line: 'line-through', lineColor: 'rgb(229, 115, 115)', color: 'rgb(158, 158, 158)' });
+    expect(styles[0]).toMatchObject({ line: 'none', color: COLORS.mark, weight: '600' });
+    expect(styles[1]).toEqual({ line: 'line-through', lineColor: 'rgb(229, 115, 115)', color: 'rgb(158, 158, 158)', weight: '400' });
   });
 
   test('strikes a digit in several cells', async ({ page }) => {

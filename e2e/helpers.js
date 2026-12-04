@@ -8,6 +8,7 @@ const COLORS = {
   white: 'rgb(255, 255, 255)',
   black: 'rgb(0, 0, 0)',
   indigo: 'rgb(63, 81, 181)',
+  mark: 'rgb(40, 53, 147)',
   selected: 'rgb(170, 170, 255)',
   peer: 'rgb(221, 221, 255)',
   related: 'rgb(255, 255, 68)',
