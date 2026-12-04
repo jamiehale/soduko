@@ -22,7 +22,7 @@ const Container = styled.div`
 const Mark = styled(Typography).attrs({
   align: 'center',
 })`
-  color: ${({ theme }) => theme.colors.mark.text};
+  color: ${({ $struck, theme }) => ($struck ? theme.colors.strike.text : theme.colors.mark.text)};
   ${({ $struck, theme }) => $struck && `
     text-decoration: line-through ${theme.colors.strike.line} 2px;
   `}

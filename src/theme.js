@@ -25,7 +25,8 @@ const theme = {
       cell: 'white',
     },
     strike: {
-      line: '#ff0000',
+      text: '#9e9e9e',
+      line: '#e57373',
     },
     error: {
       text: 'white',
