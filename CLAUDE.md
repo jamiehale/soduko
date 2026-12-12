@@ -52,40 +52,40 @@ Source files containing JSX use `.jsx`; plain JS stays `.js`. `package.json` set
 
 | Term | In code |
 |---|---|
-| puzzle | `puzzle`, `stockPuzzle`, `customPuzzle`, `MiniPuzzle` |
-| board | `board` |
-| cell | `cell`, index `0`–`80` |
-| given cell, given value | `type: 'given'`, `isGivenCell`, `GivenCell` |
-| player cell, player value | `type: 'player'`, `isPlayerCell…`, `PlayerCell` |
+| puzzle | `puzzle`, `stockPuzzle`, `customPuzzle`, `MiniPuzzle`, `PuzzleEntry` (one decoded entry) |
+| board | `board`, `Board` |
+| cell | `cell`, `Cell`, index `0`–`80` |
+| given cell, given value | `type: 'given'`, `isGivenCell`, `GivenCell` (type and component) |
+| player cell, player value | `type: 'player'`, `isPlayerCell…`, `PlayerCell` (type and component), `PlayerCellWithValue`, `PlayerCellWithMarks` |
 | value | `value` (a number) |
 | pencil marks | `marks`, `value` as an array |
 | struck mark | `strikes`, `setStrike`, `cellHasStrike` |
 | row, column, box | `rowFromCount`, `columnFromCount`, `boxFromCount` |
-| peer style | `'peer'` |
+| peer style | `'peer'`, `HighlightLevel`, `Highlight` (`highlightRows`, `highlightColumns`, `highlightBoxes`) |
 | highlighted digit | `highlightValue` |
 | digit highlight | `highlightDigit` |
-| related | `'related'` |
+| related | `'related'`, `HighlightLevel` |
 | conflict | `errorCells` |
 | auto-set | `useAutoSet`, `startAutoSet`, `cancelAutoSet` |
 | trigger box | `box` in `useAutoSet`'s `start` |
 | box single | `findBoxSingles` |
-| bulk set | `nextBulkSet`, `setCellValues`, `'setMany'` |
+| bulk set | `nextBulkSet`, `setCellValues`, `'setMany'`, `Placement` |
 | cascade | the `step` loop in `hooks/auto-set.js` |
-| selection | `selectedCells` |
-| game | `{ board, history, future }` |
+| selection | `selectedCells`, `SelectionState`, `SelectionAction` |
+| game | `{ board, history, future }`, `Game`, `BoardAction` |
 | paused | `isPaused` (computed, never saved) |
 
 ## Architecture
 
-**Board model.** A board is a flat array of 81 cells, indexed row-major (`row * 9 + column`). `src/util/board.js` provides `rowFromCount`/`columnFromCount`/`boxFromCount` to derive position from an index. A cell is `{ type, value }`:
+**Board model.** A board is a flat array of 81 cells, indexed row-major (`row * 9 + column`). `src/util/board.ts` provides `rowFromCount`/`columnFromCount`/`boxFromCount` to derive position from an index. A cell is `{ type, value }`:
 - `type: 'given'` — a given cell, populated from the puzzle; `value` is a number; immutable.
 - `type: 'player'` — a player cell; `value` is either a number (a player value) or an array of pencil marks (sorted, unique). An empty player cell may also carry `strikes`, its struck marks (sorted, unique, never overlapping its pencil marks). The key is absent when there are none, so older saves need no migration; setting a value drops it.
 
-Saves from before v0.4.0 used `'puzzle'`/`'user'`; `migrateSavedGame` (`src/util/saved-game.js`) converts them when the game loads.
+Saves from before v0.4.0 used `'puzzle'`/`'user'`; `migrateSavedGame` (`src/util/saved-game.ts`) converts them when the game loads.
 
-`src/util/cell.js` holds the cell predicates/transforms; `src/util/board.js` holds pure board transforms (`boardWith…` functions). These are curried Ramda-style. Setting a value toggles it (same value clears it) and clears that mark from related cells in the same row/column/box.
+`src/util/cell.ts` holds the cell predicates/transforms; `src/util/board.ts` holds pure board transforms (`boardWith…` functions). These are curried Ramda-style. Setting a value toggles it (same value clears it) and clears that mark from related cells in the same row/column/box.
 
-**Puzzle input.** `src/util/decoder.js` turns an 81-char string (`.` or `0` for blanks, whitespace ignored) into an array of numbers and `'.'`, which `makeBoard` converts into a board of given and player cells. Stock puzzles are strings in `src/puzzles/top95.js`.
+**Puzzle input.** `src/util/decoder.ts` turns an 81-char string (`.` or `0` for blanks, whitespace ignored) into an array of numbers and `'.'`, which `makeBoard` converts into a board of given and player cells. Stock puzzles are strings in `src/puzzles/top95.ts`.
 
 **State lives in hooks (`src/hooks/`), wired together in `App.jsx`:**
 - `board.js` — `useReducer` holding `{ board, history, future }` for undo/redo (history/future are stacks of whole boards). Persisted to `localStorage` under key `soduko` via `local-storage.js`, so changes to the state shape affect saved games: convert old saves in `migrateSavedGame`. Exports action-creator helpers (`setCellValue(dispatch, …)`, `undo(dispatch)`, etc.) rather than raw dispatches.

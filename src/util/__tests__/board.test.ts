@@ -19,6 +19,7 @@ import {
   boardWithSetValue,
 } from '../board';
 import { makeCell } from '../cell';
+import type { Board, Cell } from '../../types';
 
 describe('rowFromIndex', () => {
   it('maps to rows', () => {
@@ -28,7 +29,7 @@ describe('rowFromIndex', () => {
       },
       R.flatten(
         R.map(
-          R.repeat(R.__, 9),
+          (row: number) => R.repeat(row, 9),
           R.range(0, 9),
         ),
       ),
@@ -60,10 +61,10 @@ describe('boxFromCount', () => {
       },
       R.flatten(
         R.map(
-          (i) => R.repeat(
+          (i: number) => R.repeat(
             R.flatten(
               R.map(
-                R.repeat(R.__, 3),
+                (box: number) => R.repeat(box, 3),
                 R.range(i * 3, i * 3 + 3),
               ),
             ),
@@ -182,7 +183,7 @@ describe('allCellsHaveMark', () => {
 });
 
 describe('boardWithMarkSet', () => {
-  let board;
+  let board: Board;
   
   beforeEach(() => {
     board = [
@@ -254,7 +255,7 @@ describe('boardWithMarkSet', () => {
 });
 
 describe('boardWithMarkCleared', () => {
-  let board;
+  let board: Board;
   
   beforeEach(() => {
     board = [
@@ -326,8 +327,8 @@ describe('boardWithMarkCleared', () => {
 });
 
 describe('boardWithRelatedMarksCleared', () => {
-  let board;
-  let boardToTest;
+  let board: Board;
+  let boardToTest: Board;
   
   beforeEach(() => {
     board = [
@@ -439,25 +440,21 @@ describe('boardWithRelatedMarksCleared', () => {
 
 const emptyBoard = () => makeBoard(R.repeat('.', 81));
 
-const withMarks = (marks, board) => R.reduce(
-  (acc, [cellIndex, cellMarks]) => R.reduce(
+const withMarks = (marks: Record<number, number[]>, board: Board): Board => Object.entries(marks).reduce(
+  (acc, [cellIndex, cellMarks]) => cellMarks.reduce(
     (b, mark) => boardWithMarkSet(mark, [parseInt(cellIndex, 10)], b),
     acc,
-    cellMarks,
   ),
   board,
-  R.toPairs(marks),
 );
 
-const withStrikes = R.curry((strikes, board) => R.reduce(
-  (acc, [cellIndex, cellStrikes]) => R.reduce(
+const withStrikes = (strikes: Record<number, number[]>, board: Board): Board => Object.entries(strikes).reduce(
+  (acc, [cellIndex, cellStrikes]) => cellStrikes.reduce(
     (b, mark) => boardWithToggledStrike(mark, [parseInt(cellIndex, 10)], b),
     acc,
-    cellStrikes,
   ),
   board,
-  R.toPairs(strikes),
-));
+);
 
 describe('findBoxSingles', () => {
   it('finds a digit marked in only one cell of a box', () => {
@@ -551,11 +548,15 @@ describe('nextBulkSet', () => {
   });
 });
 
-const withValues = R.curry((type, values, board) => R.reduce(
-  (acc, [i, value]) => R.update(Number(i), makeCell(type, value), acc),
-  board,
-  R.toPairs(values),
-));
+function withValues(type: Cell['type'], values: Record<number, number>): (board: Board) => Board;
+function withValues(type: Cell['type'], values: Record<number, number>, board: Board): Board;
+function withValues(type: Cell['type'], values: Record<number, number>, board?: Board) {
+  const apply = (b: Board) => Object.entries(values).reduce(
+    (acc, [i, value]) => R.update(Number(i), makeCell(type, value), acc),
+    b,
+  );
+  return board ? apply(board) : apply;
+}
 
 describe('possibleMarks', () => {
   it('leaves out the digits held in the row, column, and box', () => {
@@ -708,8 +709,8 @@ describe('boardWithSetValue with strikes', () => {
 });
 
 describe.each([
-  ['pencil marks', boardWithToggledMark, cell => cell.value],
-  ['struck marks', boardWithToggledStrike, cell => cell.strikes || []],
+  ['pencil marks', boardWithToggledMark, (cell: Cell) => cell.value],
+  ['struck marks', boardWithToggledStrike, (cell: Cell) => (cell.type === 'player' && cell.strikes) || []],
 ])('toggling %s skips digits a peer holds', (_, toggle, marksOf) => {
   it('skips a cell whose row holds the digit', () => {
     const board = withValues('given', { 8: 4 }, emptyBoard());

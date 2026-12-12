@@ -13,10 +13,10 @@ Each group ends with the app building and every suite green. Unless a task says 
 
 ## 2. Domain types and utils
 
-- [ ] 2.1 Add `src/types.ts` with the domain types from design Decision 4 (`Cell`, `GivenCell`, `PlayerCell`, `Board`, `Game`, `Placement`, `PuzzleEntry`, `BoardAction`, `SelectionState`, `SelectionAction`, `Highlight`, `HighlightLevel`). Verify `npm run typecheck` passes.
-- [ ] 2.2 Convert `src/util/cell.js` → `cell.ts` and its test, following design Decision 5: type every export, make `isGivenCell`/`isPlayerCell`/`isPlayerCellWithValue`/`isPlayerCellWithMarks` type guards, rewrite only helpers `@types/ramda` can't type. Verify checks pass with no test changes beyond the rename and imports.
-- [ ] 2.3 Convert `src/util/board.js`, `decoder.js`, `saved-game.js`, and their tests, plus `src/puzzles/top95.js`. `migrateSavedGame` takes a legacy saved game and returns `Game` (design Decision 6). Verify checks pass and `git grep -n " as " src/util` shows only casts with a "why" comment.
-- [ ] 2.4 Update the `CLAUDE.md` glossary table: add each type name from `src/types.ts` to its term's "In code" column (for example `GivenCell` type under "given cell"), and fix any `.js` paths in the Architecture section for files converted so far. Verify every name in the table exists in `src/` (`git grep`).
+- [x] 2.1 Add `src/types.ts` with the domain types from design Decision 4 (`Cell`, `GivenCell`, `PlayerCell`, `Board`, `Game`, `Placement`, `PuzzleEntry`, `BoardAction`, `SelectionState`, `SelectionAction`, `Highlight`, `HighlightLevel`). Verify `npm run typecheck` passes.
+- [x] 2.2 Convert `src/util/cell.js` → `cell.ts` and its test, following design Decision 5: type every export, make `isGivenCell`/`isPlayerCell`/`isPlayerCellWithValue`/`isPlayerCellWithMarks` type guards, rewrite only helpers `@types/ramda` can't type. Verify checks pass with no test changes beyond the rename and imports.
+- [x] 2.3 Convert `src/util/board.js`, `decoder.js`, `saved-game.js`, and their tests, plus `src/puzzles/top95.js`. `migrateSavedGame` takes a legacy saved game and returns `Game` (design Decision 6). Verify checks pass and `git grep -n " as " src/util` shows only casts with a "why" comment.
+- [x] 2.4 Update the `CLAUDE.md` glossary table: add each type name from `src/types.ts` to its term's "In code" column (for example `GivenCell` type under "given cell"), and fix any `.js` paths in the Architecture section for files converted so far. Verify every name in the table exists in `src/` (`git grep`).
 
 ## 3. Hooks and components
 

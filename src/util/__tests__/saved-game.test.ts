@@ -1,12 +1,13 @@
-import { migrateSavedGame } from '../saved-game';
+import { migrateSavedGame, type LegacyBoard } from '../saved-game';
+import type { Board } from '../../types';
 
-const oldBoard = [
+const oldBoard: LegacyBoard = [
   { type: 'puzzle', value: 5 },
   { type: 'user', value: 3 },
   { type: 'user', value: [1, 2] },
 ];
 
-const newBoard = [
+const newBoard: Board = [
   { type: 'given', value: 5 },
   { type: 'player', value: 3 },
   { type: 'player', value: [1, 2] },
@@ -32,7 +33,7 @@ describe('migrateSavedGame', () => {
   });
 
   it('converts a save that mixes old and new types', () => {
-    const mixed = [{ type: 'given', value: 5 }, { type: 'user', value: 3 }, { type: 'player', value: [1, 2] }];
+    const mixed: LegacyBoard = [{ type: 'given', value: 5 }, { type: 'user', value: 3 }, { type: 'player', value: [1, 2] }];
     expect(migrateSavedGame({ board: mixed, history: [], future: [] }).board).toStrictEqual(newBoard);
   });
 

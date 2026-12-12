@@ -20,7 +20,7 @@ import {
 
 describe('setPlayerValue', () => {
   it('sets the value', () => {
-    expect(setPlayerValue(4, { type: 'player', value: 'anything' })).toStrictEqual({ type: 'player', value: 4 });
+    expect(setPlayerValue(4, { type: 'player', value: 7 })).toStrictEqual({ type: 'player', value: 4 });
   });
 
   it('drops the strikes', () => {
@@ -30,7 +30,7 @@ describe('setPlayerValue', () => {
 
 describe('clearPlayerValue', () => {
   it('replaces the player value with empty marks', () => {
-    expect(clearPlayerValue({ type: 'player', value: 'anything' })).toStrictEqual({ type: 'player', value: [] });
+    expect(clearPlayerValue({ type: 'player', value: 7 })).toStrictEqual({ type: 'player', value: [] });
   });
 
   it('drops the strikes', () => {
@@ -40,17 +40,17 @@ describe('clearPlayerValue', () => {
 
 describe('isGivenCell', () => {
   it('identifies puzzle cells', () => {
-    expect(isGivenCell({ type: 'given' })).toBe(true);
+    expect(isGivenCell({ type: 'given', value: 7 })).toBe(true);
   });
 
   it('identifies non-puzzle cells', () => {
-    expect(isGivenCell({ type: 'anything else' })).toBe(false);
+    expect(isGivenCell({ type: 'player', value: [] })).toBe(false);
   });
 });
 
 describe('isPlayerCell', () => {
   it('identifies player cells', () => {
-    expect(isPlayerCell({ type: 'anything else' })).toBe(true);
+    expect(isPlayerCell({ type: 'player', value: [] })).toBe(true);
   });
 });
 
@@ -64,7 +64,7 @@ describe('isPlayerCellWithValue', () => {
   });
 
   it('is false for puzzle cells', () => {
-    expect(isPlayerCellWithValue({ type: 'given' })).toBe(false);
+    expect(isPlayerCellWithValue({ type: 'given', value: 7 })).toBe(false);
   });
 });
 
@@ -74,7 +74,7 @@ describe('isPlayerCellWithMarks', () => {
   });
 
   it('is false for puzzle cells', () => {
-    expect(isPlayerCellWithMarks({ type: 'given' })).toBe(false);
+    expect(isPlayerCellWithMarks({ type: 'given', value: 7 })).toBe(false);
   });
 
   it('is false for player cells with value', () => {
@@ -84,7 +84,7 @@ describe('isPlayerCellWithMarks', () => {
 
 describe('isCellWithValue', () => {
   it('is true for puzzle cells', () => {
-    expect(isCellWithValue({ type: 'given', value: 'anything' })).toBe(true);
+    expect(isCellWithValue({ type: 'given', value: 7 })).toBe(true);
   });
 
   it('is true for player cells with number values', () => {
@@ -98,11 +98,11 @@ describe('isCellWithValue', () => {
 
 describe('cellValueEquals', () => {
   it('is true when the value is equal', () => {
-    expect(cellValueEquals(4, { value: 4 })).toBe(true);
+    expect(cellValueEquals(4, { type: 'player', value: 4 })).toBe(true);
   });
 
   it('is false otherwise', () => {
-    expect(cellValueEquals(4, { value: 'something else' })).toBe(false);
+    expect(cellValueEquals(4, { type: 'player', value: 5 })).toBe(false);
   });
 });
 
@@ -116,7 +116,7 @@ describe('cellHasMark', () => {
   });
 
   it('is false for puzzle cells', () => {
-    expect(cellHasMark(4, { type: 'given' })).toBe(false);
+    expect(cellHasMark(4, { type: 'given', value: 7 })).toBe(false);
   });
 
   it('is false for a struck digit', () => {
@@ -134,7 +134,7 @@ describe('getCellMarksOr', () => {
   });
 
   it('returns the default for puzzle cell', () => {
-    expect(getCellMarksOr(99, { type: 'given' })).toBe(99);
+    expect(getCellMarksOr(99, { type: 'given', value: 7 })).toBe(99);
   });
 });
 
