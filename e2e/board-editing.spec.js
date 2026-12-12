@@ -1,5 +1,5 @@
-const { test, expect } = require('@playwright/test');
-const {
+import { test, expect } from '@playwright/test';
+import {
   COLORS,
   open,
   cell,
@@ -18,7 +18,7 @@ const {
   SOLUTION,
   customPuzzleField,
   cancelNewGame,
-} = require('./helpers');
+} from './helpers';
 
 // In the default puzzle, cells 1 (8) and 4 (4) are given cells; 0, 2, 3 are empty.
 

@@ -1,6 +1,8 @@
-const { test, expect } = require('@playwright/test');
-const { PUZZLE, open, boardValues } = require('./helpers');
-const { version } = require('../package.json');
+import { test, expect } from '@playwright/test';
+import { PUZZLE, open, boardValues } from './helpers';
+import packageJson from '../package.json' with { type: 'json' };
+
+const { version } = packageJson;
 
 test('help shows the version and usage instructions', async ({ page }) => {
   await open(page);

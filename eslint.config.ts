@@ -1,15 +1,23 @@
-const js = require('@eslint/js');
-const react = require('eslint-plugin-react');
-const reactHooks = require('eslint-plugin-react-hooks');
-const globals = require('globals');
+import js from '@eslint/js';
+import { defineConfig } from 'eslint/config';
+import react from 'eslint-plugin-react';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
-module.exports = [
+export default defineConfig([
   {
     ignores: ['build/', 'test-results/', 'playwright-report/'],
   },
   js.configs.recommended,
+  tseslint.configs.recommended,
   {
-    files: ['src/**/*.{js,jsx}'],
+    rules: {
+      'no-unused-vars': 'off',
+    },
+  },
+  {
+    files: ['src/**/*.{js,jsx,ts,tsx}'],
     ...react.configs.flat.recommended,
     ...react.configs.flat['jsx-runtime'],
     plugins: {
@@ -29,22 +37,22 @@ module.exports = [
       ...react.configs.flat['jsx-runtime'].rules,
       'react/prop-types': 'off',
       // Matches CRA's react-app preset, which this config replaces
-      'no-unused-vars': ['error', { args: 'none', ignoreRestSiblings: true, caughtErrors: 'none' }],
+      '@typescript-eslint/no-unused-vars': ['error', { args: 'none', ignoreRestSiblings: true, caughtErrors: 'none' }],
       'no-empty': ['error', { allowEmptyCatch: true }],
     },
   },
   reactHooks.configs.flat.recommended,
   {
-    files: ['src/**/*.test.{js,jsx}'],
+    files: ['src/**/*.test.{js,jsx,ts,tsx}'],
     languageOptions: {
       globals: globals.vitest,
     },
   },
   {
-    files: ['e2e/**/*.js', '*.config.js'],
+    files: ['e2e/**/*.{js,ts}', '*.config.ts'],
     languageOptions: {
-      sourceType: 'commonjs',
+      sourceType: 'module',
       globals: { ...globals.node, ...globals.browser },
     },
   },
-];
+]);

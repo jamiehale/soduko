@@ -17,12 +17,13 @@ Use npm (`package-lock.json`); Node version is pinned in `.nvmrc`.
 - `npx vitest run` — unit tests once
 - `npx vitest run src/hooks/__tests__/board.test.js` — single unit test file
 - `npx vitest run -t "name of test"` — unit tests matching a name
-- `npm run lint` — ESLint 9 flat config (`eslint.config.js`), tuned to match the old CRA `react-app` rules. Stays on ESLint 9 until `eslint-plugin-react` supports ESLint 10
+- `npm run lint` — ESLint 9 flat config (`eslint.config.ts`, loaded through `jiti`) with `typescript-eslint`, tuned to match the old CRA `react-app` rules. Stays on ESLint 9 until `eslint-plugin-react` supports ESLint 10
+- `npm run typecheck` — `tsc -b` over `tsconfig.json`, which references one project per environment: `tsconfig.app.json` (`src/`), `tsconfig.e2e.json` (`e2e/`), `tsconfig.node.json` (the config files). Emits nothing; build info goes to `node_modules/.tmp/`
 - `npm run test:e2e` — Playwright behavior + visual suite (Chromium); starts the dev server itself or reuses one already on :3000
 - `npx playwright test e2e/board-editing.spec.js` — single e2e spec; add `-g "test name"` to filter
 - `npx playwright test --update-snapshots` — regenerate visual baselines. Only for an intended visual change or a confirmed environment-only diff (font/OS update); review the new PNGs and say why in the commit.
 
-Source files containing JSX use `.jsx`; plain JS stays `.js`. `vite.config.mjs` holds the Vite and Vitest config (`.mjs` because `package.json` is CommonJS, which the Playwright and ESLint configs rely on).
+Source files containing JSX use `.jsx`; plain JS stays `.js`. `package.json` sets `"type": "module"`, so every file uses `import`/`export`. The configs are TypeScript: `vite.config.ts` (Vite and Vitest), `playwright.config.ts`, `eslint.config.ts`.
 
 ## Tests
 
@@ -34,7 +35,7 @@ Source files containing JSX use `.jsx`; plain JS stays `.js`. `vite.config.mjs` 
 
 ## CI and deployment
 
-- **`.github/workflows/ci.yml`** runs on every pull request and is also called by the deploy workflow. It runs `npm ci`, `npx vitest run`, `npm run lint`, `npm run build`, and `npm run test:e2e`, then uploads `build/` as the `build` artifact (and the Playwright report on failure). Node comes from `.nvmrc`. It is pinned to `runs-on: ubuntu-24.04` because the visual baselines pass there; moving to a newer image is a deliberate change that needs the visual suite checked first.
+- **`.github/workflows/ci.yml`** runs on every pull request and is also called by the deploy workflow. It runs `npm ci`, `npm run typecheck`, `npx vitest run`, `npm run lint`, `npm run build`, and `npm run test:e2e`, then uploads `build/` as the `build` artifact (and the Playwright report on failure). Node comes from `.nvmrc`. It is pinned to `runs-on: ubuntu-24.04` because the visual baselines pass there; moving to a newer image is a deliberate change that needs the visual suite checked first.
 - **`.github/workflows/deploy.yml`** runs on push to `main` and by hand (`workflow_dispatch`). Pushes that touch only `openspec/**`, `.claude/**`, `README.md`, `CLAUDE.md`, or `GLOSSARY.md` don't deploy (`paths-ignore`); a push that also touches anything else does. It runs CI, then deploys that exact `build` artifact without rebuilding, against the `production` environment (only `main` may deploy). Deploys queue; they never overlap.
 - **Hosting:** a Cloudflare Worker with static assets, configured in `wrangler.jsonc` (no script; `assets.directory` is `./build`). The deploy job checks out only `wrangler.jsonc` and runs `wrangler deploy` through `cloudflare/wrangler-action`. Wrangler's version is pinned in `deploy.yml`, not in `package.json`; deploy by hand with `npx wrangler@<that version> deploy` after `npm run build`. Each deploy replaces the whole site at once.
 - **Domain:** `soduko.me` is the Worker's custom domain (`routes` in `wrangler.jsonc`), and its DNS is in Cloudflare. `workers_dev` is off and `www` redirects to the root (a Cloudflare Redirect Rule), so the site has one origin: saved games live in `localStorage`, which is per origin.

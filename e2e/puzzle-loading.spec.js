@@ -1,5 +1,5 @@
-const { test, expect } = require('@playwright/test');
-const {
+import { test, expect } from '@playwright/test';
+import {
   PUZZLE,
   EMPTY,
   open,
@@ -7,7 +7,7 @@ const {
   click,
   boardValues,
   givenValues,
-} = require('./helpers');
+} from './helpers';
 
 const STOCK_PUZZLE_1 = '4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......';
 

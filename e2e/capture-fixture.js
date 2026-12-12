@@ -4,9 +4,9 @@
 //
 // Usage: start the app (`npm start`), then `node e2e/capture-fixture.js <name>`
 
-const fs = require('fs');
-const path = require('path');
-const { chromium } = require('@playwright/test');
+import fs from 'fs';
+import path from 'path';
+import { chromium } from '@playwright/test';
 
 const BASE_URL = 'http://localhost:3000';
 
@@ -45,7 +45,7 @@ const main = async (name) => {
   const saved = await page.evaluate(() => window.localStorage.getItem('soduko'));
   await browser.close();
 
-  const file = path.join(__dirname, 'fixtures', `${name}.json`);
+  const file = path.join(import.meta.dirname, 'fixtures', `${name}.json`);
   fs.writeFileSync(file, `${JSON.stringify(JSON.parse(saved), null, 2)}\n`);
   console.log(`Wrote ${file}`);
 };

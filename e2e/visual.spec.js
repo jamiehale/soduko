@@ -1,5 +1,5 @@
-const { test, expect } = require('@playwright/test');
-const {
+import { test, expect } from '@playwright/test';
+import {
   COLORS,
   EMPTY,
   PUZZLE,
@@ -8,7 +8,7 @@ const {
   cellState,
   drag,
   click,
-} = require('./helpers');
+} from './helpers';
 
 // In PUZZLE, given 8 sits at cells 1 and 42; cell 9 is a given 3 in row 1.
 // Cell 2 is a peer of cell 1, and cell 70 is not.

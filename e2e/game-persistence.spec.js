@@ -1,7 +1,7 @@
-const fs = require('fs');
-const path = require('path');
-const { test, expect } = require('@playwright/test');
-const {
+import fs from 'fs';
+import path from 'path';
+import { test, expect } from '@playwright/test';
+import {
   COLORS,
   EMPTY,
   PUZZLE,
@@ -18,7 +18,7 @@ const {
   click,
   boardValues,
   givenValues,
-} = require('./helpers');
+} from './helpers';
 
 const STOCK_PUZZLE_1 = '4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......';
 
@@ -95,7 +95,7 @@ test.describe('default board', () => {
 });
 
 test('loads a game saved by v0.2.2', async ({ page }) => {
-  const fixture = fs.readFileSync(path.join(__dirname, 'fixtures', 'saved-game-v0.2.2.json'), 'utf8');
+  const fixture = fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'saved-game-v0.2.2.json'), 'utf8');
   await openRaw(page, fixture);
 
   const expected = givenValues(STOCK_PUZZLE_1);
@@ -118,7 +118,7 @@ test('loads a game saved by v0.2.2', async ({ page }) => {
 });
 
 test('given cells from a v0.2.2 save stay unchangeable', async ({ page }) => {
-  const fixture = fs.readFileSync(path.join(__dirname, 'fixtures', 'saved-game-v0.2.2.json'), 'utf8');
+  const fixture = fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'saved-game-v0.2.2.json'), 'utf8');
   await openRaw(page, fixture);
   await click(page, 0);
   await page.keyboard.press('9');

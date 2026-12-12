@@ -1,5 +1,5 @@
-const { test, expect } = require('@playwright/test');
-const {
+import { test, expect } from '@playwright/test';
+import {
   COLORS,
   EMPTY,
   PUZZLE,
@@ -7,7 +7,7 @@ const {
   open,
   cellBackground,
   click,
-} = require('./helpers');
+} from './helpers';
 
 const solved = (page) => page.getByText('Solved', { exact: true });
 

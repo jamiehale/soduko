@@ -1,5 +1,5 @@
-const { test, expect } = require('@playwright/test');
-const {
+import { test, expect } from '@playwright/test';
+import {
   COLORS,
   EMPTY,
   open,
@@ -11,7 +11,7 @@ const {
   settle,
   customPuzzleField,
   cancelNewGame,
-} = require('./helpers');
+} from './helpers';
 
 // Cell 40 is row 4, column 4, box 4. Its peers include 36 (row), 4 (column),
 // and 30 (box). Cell 0 shares nothing with it.

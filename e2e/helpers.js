@@ -147,7 +147,7 @@ const cancelNewGame = async (page) => {
 
 const savedState = (page) => page.evaluate((key) => JSON.parse(window.localStorage.getItem(key)), STORAGE_KEY);
 
-module.exports = {
+export {
   COLORS,
   PUZZLE,
   SOLUTION,
@@ -184,5 +184,4 @@ const boardValues = (page) => page.locator('[data-cell]').evaluateAll((els) => e
 // The given values a puzzle string puts on the board, in the same shape as boardValues
 const givenValues = (puzzle) => puzzle.split('').map((ch) => (ch === '.' || ch === '0' ? null : Number(ch)));
 
-module.exports.boardValues = boardValues;
-module.exports.givenValues = givenValues;
+export { boardValues, givenValues };
