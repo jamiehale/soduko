@@ -1,4 +1,3 @@
-import * as R from 'ramda';
 import { boardReducer } from '../board';
 import { makeBoard } from '../../util/board';
 import { decode } from '../../util/decoder';
@@ -12,7 +11,7 @@ const initialState = (): Game => ({
   future: [],
 });
 
-const apply = (state: Game, ...actions: BoardAction[]) => R.reduce(boardReducer, state, actions);
+const apply = (state: Game, ...actions: BoardAction[]) => actions.reduce(boardReducer, state);
 
 const set = (cellIndex: number, value: number): BoardAction => ({ type: 'set', payload: { cellIndex, value } });
 const toggleMark = (cells: number[], mark: number): BoardAction => ({ type: 'toggleMark', payload: { cells, mark } });
@@ -77,17 +76,17 @@ describe('set', () => {
 describe('toggleMark', () => {
   it('adds the mark to every selected player cell', () => {
     const next = apply(initialState(), toggleMark([0, 2, 3], 7));
-    expect(R.map((i) => next.board[i].value, [0, 2, 3])).toStrictEqual([[7], [7], [7]]);
+    expect([0, 2, 3].map((i) => next.board[i].value)).toStrictEqual([[7], [7], [7]]);
   });
 
   it('adds the mark to all cells when only some have it', () => {
     const next = apply(initialState(), toggleMark([0, 2], 7), toggleMark([0, 2, 3], 7));
-    expect(R.map((i) => next.board[i].value, [0, 2, 3])).toStrictEqual([[7], [7], [7]]);
+    expect([0, 2, 3].map((i) => next.board[i].value)).toStrictEqual([[7], [7], [7]]);
   });
 
   it('removes the mark when every selected player cell has it', () => {
     const next = apply(initialState(), toggleMark([0, 2, 3], 7), toggleMark([0, 2, 3], 7));
-    expect(R.map((i) => next.board[i].value, [0, 2, 3])).toStrictEqual([[], [], []]);
+    expect([0, 2, 3].map((i) => next.board[i].value)).toStrictEqual([[], [], []]);
   });
 
   it('skips given cells and cells with values', () => {

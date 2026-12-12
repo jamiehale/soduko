@@ -1,4 +1,3 @@
-import * as R from 'ramda';
 import {
   rowFromCount,
   columnFromCount,
@@ -17,63 +16,35 @@ import {
   boardWithToggledMark,
   boardWithToggledStrike,
   boardWithSetValue,
+  sameBoard,
 } from '../board';
 import { makeCell } from '../cell';
+import { range } from '../range';
 import type { Board, Cell } from '../../types';
 
 describe('rowFromIndex', () => {
   it('maps to rows', () => {
-    R.addIndex(R.forEach)(
-      (row, i) => {
-        expect(rowFromCount(i)).toBe(row);
-      },
-      R.flatten(
-        R.map(
-          (row: number) => R.repeat(row, 9),
-          R.range(0, 9),
-        ),
-      ),
-    );
+    range(0, 9).flatMap((row) => Array(9).fill(row)).forEach((row, i) => {
+      expect(rowFromCount(i)).toBe(row);
+    });
   });
 })
 
 describe('columnFromCount', () => {
   it('maps to columns', () => {
-    R.addIndex(R.forEach)(
-      (column, i) => {
-        expect(columnFromCount(i)).toBe(column);
-      },
-      R.flatten(
-        R.repeat(
-          R.range(0, 9),
-          9,
-        ),
-      ),
-    );
+    range(0, 9).flatMap(() => range(0, 9)).forEach((column, i) => {
+      expect(columnFromCount(i)).toBe(column);
+    });
   });
 });
 
 describe('boxFromCount', () => {
   it('maps to boxes', () => {
-    R.addIndex(R.forEach)(
-      (box, i) => {
-        expect(boxFromCount(i)).toBe(box);
-      },
-      R.flatten(
-        R.map(
-          (i: number) => R.repeat(
-            R.flatten(
-              R.map(
-                (box: number) => R.repeat(box, 3),
-                R.range(i * 3, i * 3 + 3),
-              ),
-            ),
-            3,
-          ),
-          R.range(0, 3),
-        ),
-      ),
-    );
+    const boxesInRow = (band: number) => range(band * 3, band * 3 + 3).flatMap((box) => [box, box, box]);
+    const boxes = range(0, 3).flatMap((band) => [...boxesInRow(band), ...boxesInRow(band), ...boxesInRow(band)]);
+    boxes.forEach((box, i) => {
+      expect(boxFromCount(i)).toBe(box);
+    });
   });
 });
 
@@ -438,7 +409,7 @@ describe('boardWithRelatedMarksCleared', () => {
   });
 });
 
-const emptyBoard = () => makeBoard(R.repeat('.', 81));
+const emptyBoard = () => makeBoard(Array(81).fill('.'));
 
 const withMarks = (marks: Record<number, number[]>, board: Board): Board => Object.entries(marks).reduce(
   (acc, [cellIndex, cellMarks]) => cellMarks.reduce(
@@ -463,12 +434,12 @@ describe('findBoxSingles', () => {
   });
 
   it('skips a digit already held as a value in the box', () => {
-    const board = R.update(10, makeCell('player', 4), withMarks({ 0: [4] }, emptyBoard()));
+    const board = withMarks({ 0: [4] }, emptyBoard()).with(10, makeCell('player', 4));
     expect(findBoxSingles(board)).toStrictEqual([]);
   });
 
   it('skips a digit already held by a given cell in the box', () => {
-    const board = R.update(10, makeCell('given', 4), withMarks({ 0: [4] }, emptyBoard()));
+    const board = withMarks({ 0: [4] }, emptyBoard()).with(10, makeCell('given', 4));
     expect(findBoxSingles(board)).toStrictEqual([]);
   });
 
@@ -548,28 +519,20 @@ describe('nextBulkSet', () => {
   });
 });
 
-function withValues(type: Cell['type'], values: Record<number, number>): (board: Board) => Board;
-function withValues(type: Cell['type'], values: Record<number, number>, board: Board): Board;
-function withValues(type: Cell['type'], values: Record<number, number>, board?: Board) {
-  const apply = (b: Board) => Object.entries(values).reduce(
-    (acc, [i, value]) => R.update(Number(i), makeCell(type, value), acc),
-    b,
-  );
-  return board ? apply(board) : apply;
-}
+const withValues = (type: Cell['type'], values: Record<number, number>, board: Board): Board => Object.entries(values).reduce(
+  (acc, [i, value]) => acc.with(Number(i), makeCell(type, value)),
+  board,
+);
 
 describe('possibleMarks', () => {
   it('leaves out the digits held in the row, column, and box', () => {
     // 3 is in row 0, 27 in column 0, 10 and 20 in box 0; 80 is unrelated
-    const board = R.compose(
-      withValues('given', { 3: 1, 10: 5 }),
-      withValues('player', { 27: 2, 20: 8, 80: 9 }),
-    )(emptyBoard());
+    const board = withValues('given', { 3: 1, 10: 5 }, withValues('player', { 27: 2, 20: 8, 80: 9 }, emptyBoard()));
     expect(possibleMarks(0, board)).toStrictEqual([3, 4, 6, 7, 9]);
   });
 
   it('gives every digit on an empty board', () => {
-    expect(possibleMarks(40, emptyBoard())).toStrictEqual(R.range(1, 10));
+    expect(possibleMarks(40, emptyBoard())).toStrictEqual(range(1, 10));
   });
 
   it('gives nothing when every digit is held by a peer', () => {
@@ -585,24 +548,18 @@ describe('possibleMarks', () => {
 
 describe('boardWithFilledMarks', () => {
   it('fills every cell of an empty board with 1 to 9', () => {
-    expect(boardWithFilledMarks(emptyBoard())).toStrictEqual(R.repeat(makeCell('player', R.range(1, 10)), 81));
+    expect(boardWithFilledMarks(emptyBoard())).toStrictEqual(Array(81).fill(makeCell('player', range(1, 10))));
   });
 
   it('replaces existing marks', () => {
-    const board = R.compose(
-      withValues('given', { 1: 4 }),
-      board => withMarks({ 0: [1, 4], 80: [2] }, board),
-    )(emptyBoard());
+    const board = withValues('given', { 1: 4 }, withMarks({ 0: [1, 4], 80: [2] }, emptyBoard()));
     const next = boardWithFilledMarks(board);
     expect(next[0]).toStrictEqual(makeCell('player', [1, 2, 3, 5, 6, 7, 8, 9]));
-    expect(next[80]).toStrictEqual(makeCell('player', R.range(1, 10)));
+    expect(next[80]).toStrictEqual(makeCell('player', range(1, 10)));
   });
 
   it('leaves given cells and player values unchanged', () => {
-    const board = R.compose(
-      withValues('given', { 0: 3 }),
-      withValues('player', { 40: 6 }),
-    )(emptyBoard());
+    const board = withValues('given', { 0: 3 }, withValues('player', { 40: 6 }, emptyBoard()));
     const next = boardWithFilledMarks(board);
     expect(next[0]).toStrictEqual(makeCell('given', 3));
     expect(next[40]).toStrictEqual(makeCell('player', 6));
@@ -610,10 +567,7 @@ describe('boardWithFilledMarks', () => {
   });
 
   it('gives a cell with no possible digit no marks', () => {
-    const board = R.compose(
-      withValues('player', { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9 }),
-      board => withMarks({ 0: [3, 5] }, board),
-    )(emptyBoard());
+    const board = withValues('player', { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9 }, withMarks({ 0: [3, 5] }, emptyBoard()));
     expect(boardWithFilledMarks(board)[0]).toStrictEqual(makeCell('player', []));
   });
 
@@ -631,24 +585,21 @@ describe('boardWithFilledMarks', () => {
 describe('boardWithToggledStrike', () => {
   it('adds the strike to every selected empty player cell', () => {
     const next = boardWithToggledStrike(2, [0, 1, 2], emptyBoard());
-    expect(R.map(i => next[i], [0, 1, 2])).toStrictEqual(R.repeat({ type: 'player', value: [], strikes: [2] }, 3));
+    expect([0, 1, 2].map((i) => next[i])).toStrictEqual(Array(3).fill({ type: 'player', value: [], strikes: [2] }));
   });
 
   it('adds the strike to all cells when only some have it', () => {
     const next = boardWithToggledStrike(2, [0, 1, 2], withStrikes({ 0: [2], 1: [2] }, emptyBoard()));
-    expect(R.map(i => next[i], [0, 1, 2])).toStrictEqual(R.repeat({ type: 'player', value: [], strikes: [2] }, 3));
+    expect([0, 1, 2].map((i) => next[i])).toStrictEqual(Array(3).fill({ type: 'player', value: [], strikes: [2] }));
   });
 
   it('removes the strike when every selected empty player cell has it', () => {
     const next = boardWithToggledStrike(2, [0, 1], withStrikes({ 0: [2], 1: [2] }, emptyBoard()));
-    expect(R.map(i => next[i], [0, 1])).toStrictEqual(R.repeat(makeCell('player', []), 2));
+    expect([0, 1].map((i) => next[i])).toStrictEqual(Array(2).fill(makeCell('player', [])));
   });
 
   it('skips given cells and player values', () => {
-    const board = R.compose(
-      withValues('given', { 0: 3 }),
-      withValues('player', { 1: 6 }),
-    )(emptyBoard());
+    const board = withValues('given', { 0: 3 }, withValues('player', { 1: 6 }, emptyBoard()));
     const next = boardWithToggledStrike(5, [0, 1, 2], board);
     expect(next[0]).toStrictEqual(makeCell('given', 3));
     expect(next[1]).toStrictEqual(makeCell('player', 6));
@@ -675,7 +626,7 @@ describe('boardWithToggledMark with strikes', () => {
   it('treats a strike as unmarked', () => {
     const board = withStrikes({ 2: [7] }, withMarks({ 0: [7], 1: [7] }, emptyBoard()));
     const next = boardWithToggledMark(7, [0, 1, 2], board);
-    expect(R.map(i => next[i], [0, 1, 2])).toStrictEqual(R.repeat(makeCell('player', [7]), 3));
+    expect([0, 1, 2].map((i) => next[i])).toStrictEqual(Array(3).fill(makeCell('player', [7])));
   });
 });
 
@@ -683,7 +634,7 @@ describe('boardWithSetValue with strikes', () => {
   it('clears the strikes of related cells', () => {
     // 1 shares the row, 27 the column, 20 the box
     const next = boardWithSetValue(6, 0, withStrikes({ 1: [6], 27: [6], 20: [6] }, emptyBoard()));
-    expect(R.map(i => next[i], [1, 27, 20])).toStrictEqual(R.repeat(makeCell('player', []), 3));
+    expect([1, 27, 20].map((i) => next[i])).toStrictEqual(Array(3).fill(makeCell('player', [])));
   });
 
   it('keeps other strikes and pencil marks in related cells', () => {
@@ -730,7 +681,7 @@ describe.each([
   it('marks the other cells of a selection', () => {
     // 72 shares a column with 0 only
     const next = toggle(4, [0, 1, 2], withValues('player', { 72: 4 }, emptyBoard()));
-    expect(R.map(i => marksOf(next[i]), [0, 1, 2])).toStrictEqual([[], [4], [4]]);
+    expect([0, 1, 2].map((i) => marksOf(next[i]))).toStrictEqual([[], [4], [4]]);
   });
 
   it('counts both values of a conflict', () => {
@@ -750,17 +701,47 @@ describe('removing marks a peer blocks', () => {
     // 0 is blocked by the 2 at 72 but still has a mark 2 from before it was set
     const board = withValues('player', { 72: 2 }, withMarks({ 0: [2], 1: [2], 2: [2] }, emptyBoard()));
     const next = boardWithToggledMark(2, [0, 1, 2], board);
-    expect(R.map(i => next[i].value, [0, 1, 2])).toStrictEqual([[], [], []]);
+    expect([0, 1, 2].map((i) => next[i].value)).toStrictEqual([[], [], []]);
   });
 
   it('removes a stale struck mark from a blocked cell in a selection', () => {
     const board = withValues('player', { 72: 6 }, withStrikes({ 0: [6], 1: [6] }, emptyBoard()));
     const next = boardWithToggledStrike(6, [0, 1], board);
-    expect(R.map(i => next[i], [0, 1])).toStrictEqual(R.repeat(makeCell('player', []), 2));
+    expect([0, 1].map((i) => next[i])).toStrictEqual(Array(2).fill(makeCell('player', [])));
   });
 
   it('removes a stale struck mark from a single blocked cell', () => {
     const board = withValues('player', { 72: 6 }, withStrikes({ 0: [6] }, emptyBoard()));
     expect(boardWithToggledStrike(6, [0], board)[0]).toStrictEqual(makeCell('player', []));
+  });
+});
+
+describe('sameBoard', () => {
+  it('is true for boards with the same cells', () => {
+    const board = withMarks({ 0: [4] }, emptyBoard());
+    expect(sameBoard(board, withMarks({ 0: [4] }, emptyBoard()))).toBe(true);
+  });
+
+  it('is false when a pencil mark differs', () => {
+    expect(sameBoard(withMarks({ 0: [4] }, emptyBoard()), withMarks({ 0: [5] }, emptyBoard()))).toBe(false);
+  });
+
+  it('is false when a value differs', () => {
+    const board = emptyBoard();
+    expect(sameBoard(board, board.with(0, makeCell('player', 4)))).toBe(false);
+  });
+
+  it('is false when a given value and player value match but the cell type differs', () => {
+    const board = emptyBoard();
+    expect(sameBoard(board.with(0, makeCell('given', 4)), board.with(0, makeCell('player', 4)))).toBe(false);
+  });
+
+  it('is false when struck marks differ', () => {
+    expect(sameBoard(withStrikes({ 0: [6] }, emptyBoard()), emptyBoard())).toBe(false);
+  });
+
+  it('treats missing struck marks as empty', () => {
+    const board = emptyBoard();
+    expect(sameBoard(board, board.with(0, { type: 'player', value: [], strikes: [] }))).toBe(true);
   });
 });

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, type Dispatch } from 'react';
-import * as R from 'ramda';
 import { nextBulkSet, boardWithSetValues, boxFromCount } from '../util/board';
 import { findErrorCells } from './game';
 import { setCellValues } from './board';
@@ -25,7 +24,7 @@ const useAutoSet = ({ board, dispatch }: { board: Board; dispatch: Dispatch<Boar
     const step = () => {
       const current = boardRef.current;
       const placements = nextBulkSet(current, findErrorCells(current), box);
-      if (R.isEmpty(placements)) {
+      if (placements.length === 0) {
         timeoutRef.current = null;
         return;
       }

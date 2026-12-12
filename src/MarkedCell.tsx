@@ -1,6 +1,6 @@
 import styled from 'styled-components';
-import * as R from 'ramda';
 import UnstyledTypography from '@mui/material/Typography';
+import { range } from './util/range';
 
 const Typography = styled(UnstyledTypography)``;
 
@@ -32,10 +32,10 @@ const Mark = styled(Typography).attrs({
 `;
 
 const markFor = (i: number, marks: number[], strikes: number[]) => {
-  if (R.includes(i, marks)) {
+  if (marks.includes(i)) {
     return <Mark key={i}>{i}</Mark>;
   }
-  if (R.includes(i, strikes)) {
+  if (strikes.includes(i)) {
     return <Mark key={i} $struck>{i}</Mark>;
   }
   return <div key={i} />;
@@ -48,7 +48,7 @@ const MarkedCell = ({
   marks: number[];
   strikes: number[];
 }) => {
-  const items = R.map(i => markFor(i, marks, strikes), R.range(1, 10));
+  const items = range(1, 10).map((i) => markFor(i, marks, strikes));
 
   return (
     <Container>

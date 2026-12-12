@@ -1,7 +1,16 @@
 import { useReducer } from 'react';
 import type { Dispatch } from 'react';
-import * as R from 'ramda';
 import type { SelectionAction, SelectionState } from '../types';
+
+const withCell = (cell: number, cells: number[]) => [...new Set([...cells, cell])];
+
+const withoutHighlightDigit = (state: SelectionState): SelectionState => {
+  const { highlightDigit, ...rest } = state;
+  return rest;
+};
+
+// Keeps the key absent, not undefined, when no digit is highlighted
+const highlightDigitOf = (state: SelectionState) => (state.highlightDigit === undefined ? {} : { highlightDigit: state.highlightDigit });
 
 export const selectionReducer = (state: SelectionState, action: SelectionAction): SelectionState => {
   switch (action.type) {
@@ -16,10 +25,11 @@ export const selectionReducer = (state: SelectionState, action: SelectionAction)
     }
     case 'mouseUp': {
       const { cell } = action.payload;
-      const draggedCells = R.uniq(R.append(cell, state.draggedCells));
-      const isDeselect = R.length(state.previouslySelectedCells ?? []) === 1 && R.equals(state.previouslySelectedCells, draggedCells);
+      const draggedCells = withCell(cell, state.draggedCells);
+      const previous = state.previouslySelectedCells ?? [];
+      const isDeselect = previous.length === 1 && draggedCells.length === 1 && previous[0] === draggedCells[0];
       return {
-        ...R.pick(['highlightDigit'], state),
+        ...highlightDigitOf(state),
         selectedCells: isDeselect ? [] : draggedCells,
         draggedCells: [],
         isMouseDown: false,
@@ -27,24 +37,24 @@ export const selectionReducer = (state: SelectionState, action: SelectionAction)
     }
     case 'mouseOver': {
       const { cell } = action.payload;
-      if (R.isEmpty(state.draggedCells)) {
+      if (state.draggedCells.length === 0) {
         return state;
       }
       return {
         ...state,
-        draggedCells: R.uniq(R.append(cell, state.draggedCells)),
+        draggedCells: withCell(cell, state.draggedCells),
       };
     }
     case 'clearSelection': {
       return {
-        ...R.dissoc('highlightDigit', state),
+        ...withoutHighlightDigit(state),
         selectedCells: [],
       };
     }
     case 'highlightDigit': {
       const { digit } = action.payload;
       if (state.highlightDigit === digit) {
-        return R.dissoc('highlightDigit', state);
+        return withoutHighlightDigit(state);
       }
       return {
         ...state,
@@ -59,7 +69,7 @@ export const selectionReducer = (state: SelectionState, action: SelectionAction)
       };
     }
     case 'clearHighlightDigit': {
-      return R.dissoc('highlightDigit', state);
+      return withoutHighlightDigit(state);
     }
     default: {
       return state;
@@ -69,7 +79,7 @@ export const selectionReducer = (state: SelectionState, action: SelectionAction)
 
 export const initialSelectionState: SelectionState = { selectedCells: [], draggedCells: [] };
 
-export const selectedCellsOf = (state: SelectionState) => (R.isEmpty(state.selectedCells) ? state.draggedCells : state.selectedCells);
+export const selectedCellsOf = (state: SelectionState) => (state.selectedCells.length === 0 ? state.draggedCells : state.selectedCells);
 
 const useSelection = () => {
   const [state, dispatch] = useReducer(selectionReducer, initialSelectionState);

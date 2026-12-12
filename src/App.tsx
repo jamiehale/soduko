@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
-import * as R from 'ramda';
 import Container from '@mui/material/Container';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -77,22 +76,22 @@ const App = () => {
     if (isPaused) {
       return;
     }
-    const strikeDigit = event.shiftKey && R.match(/^Digit([1-9])$/, event.code)[1];
+    const strikeDigit = event.shiftKey && event.code.match(/^Digit([1-9])$/)?.[1];
     if (strikeDigit) {
-      if (R.isEmpty(selectedCells)) {
+      if (selectedCells.length === 0) {
         return;
       }
       cancelAutoSet();
       const digit = parseInt(strikeDigit, 10);
       toggleCellStrike(boardDispatch, selectedCells, digit);
       markDigit(selectionDispatch, digit);
-    } else if (R.includes(event.key, ['1', '2', '3', '4', '5', '6', '7', '8', '9'])) {
+    } else if (['1', '2', '3', '4', '5', '6', '7', '8', '9'].includes(event.key)) {
       const value = parseInt(event.key, 10);
-      if (isMouseDown || R.length(selectedCells) > 1) {
+      if (isMouseDown || selectedCells.length > 1) {
         cancelAutoSet();
         toggleCellMark(boardDispatch, selectedCells, value);
         markDigit(selectionDispatch, value);
-      } else if (R.length(selectedCells) === 1) {
+      } else if (selectedCells.length === 1) {
         const cellIndex = selectedCells[0];
         if (isGivenCell(board[cellIndex])) {
           return;

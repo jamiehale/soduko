@@ -1,74 +1,34 @@
-import * as R from 'ramda';
 import { isCellWithValue, getCellValue } from '../util/cell';
 import { columnFromCount, rowFromCount, boxFromCount } from '../util/board';
+import { range } from '../util/range';
 import type { Board } from '../types';
 
-type Position = { row: number; column: number; box: number };
+const cellIndices = range(0, 81);
 
-type Groups = Partial<Record<string, Position[]>>;
-
-type ValueParts = { byRow: Groups; byColumn: Groups; byBox: Groups };
-
-const collect = (board: Board) => board.reduce<Record<string, Position[]>>(
-  (acc, cell, i) => {
-    if (!isCellWithValue(cell)) {
-      return acc;
-    }
-    return R.assoc(
-      String(getCellValue(cell)),
-      R.append(
-        {
-          row: rowFromCount(i),
-          column: columnFromCount(i),
-          box: boxFromCount(i),
-        },
-        acc[getCellValue(cell)] ?? [],
-      ),
-      acc,
-    );
-  },
-  {},
+const unitsBy = (unitOf: (i: number) => number) => range(0, 9).map(
+  (unit) => cellIndices.filter((i) => unitOf(i) === unit),
 );
 
-const collectValues = (board: Board): Record<string, ValueParts> => R.map(
-  (positions: Position[]) => ({
-    byRow: R.groupBy((p: Position) => String(p.row), positions),
-    byColumn: R.groupBy((p: Position) => String(p.column), positions),
-    byBox: R.groupBy((p: Position) => String(p.box), positions),
-  }),
-  collect(board),
-);
+// Each row, column, and box as a list of cell indices
+const units = [...unitsBy(rowFromCount), ...unitsBy(columnFromCount), ...unitsBy(boxFromCount)];
 
-const collectConflictingCells = (groups: Groups) => R.values(groups)
-  .filter((a): a is Position[] => a !== undefined && R.length(a) > 1)
-  .flat()
-  .map((d) => d.row * 9 + d.column);
+const valueAt = (board: Board, i: number) => {
+  const cell = board[i];
+  return isCellWithValue(cell) ? getCellValue(cell) : undefined;
+};
 
-const collectErrorCells = (values: Record<string, ValueParts>) => R.uniq(R.values(values).reduce<number[]>(
-  (acc, { byRow, byColumn, byBox }) => ([
-    ...acc,
-    ...collectConflictingCells(byRow),
-    ...collectConflictingCells(byColumn),
-    ...collectConflictingCells(byBox),
-  ]),
-  [],
-));
+const conflictsIn = (board: Board, unit: number[]) => unit.filter((i) => {
+  const value = valueAt(board, i);
+  return value !== undefined && unit.some((j) => j !== i && valueAt(board, j) === value);
+});
 
-const hasAll = (values: number[], byValue: object) => R.equals(R.sort(R.comparator(R.lt), R.map((n) => parseInt(n, 10), R.keys(byValue))), values);
-const hasAllValues = (byValue: object) => hasAll(R.range(1, 10), byValue);
-
-const allPartsComplete = (values: Record<string, ValueParts>) => R.values(values)
-  .map(({ byRow, byColumn, byBox }) => hasAll(R.range(0, 9), byRow) && hasAll(R.range(0, 9), byColumn) && hasAll(R.range(0, 9), byBox))
-  .reduce(R.and, true);
-
-export const findErrorCells = (board: Board) => collectErrorCells(collectValues(board));
+export const findErrorCells = (board: Board) => [...new Set(units.flatMap((unit) => conflictsIn(board, unit)))];
 
 const useGame = (board: Board) => {
-  const values = collectValues(board);
+  const errorCells = findErrorCells(board);
 
-  const isSolved = hasAllValues(values) && allPartsComplete(values);
-
-  const errorCells = collectErrorCells(values);
+  // A full board with no conflicts holds each digit once in every row, column, and box
+  const isSolved = errorCells.length === 0 && board.every(isCellWithValue);
 
   return {
     isSolved,

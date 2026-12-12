@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Sudoku *helper* (not a solver or generator), served at soduko.me (deployed by GitHub Actions; see CI and deployment below). Vite with React 19, MUI 9 (`@mui/material`, Emotion engine), styled-components 6, and Ramda 0.32. TypeScript with `strict: true`; `tsc` only type-checks, and Vite strips the types when it builds.
+Sudoku *helper* (not a solver or generator), served at soduko.me (deployed by GitHub Actions; see CI and deployment below). Vite with React 19, MUI 9 (`@mui/material`, Emotion engine), and styled-components 6. TypeScript with `strict: true`; `tsc` only type-checks, and Vite strips the types when it builds.
 
 ## Commands
 
@@ -77,7 +77,7 @@ Source files containing JSX use `.tsx`; the rest use `.ts`. `package.json` sets 
 
 ## Architecture
 
-**Types.** `src/types.ts` holds the domain types (`Cell`, `Board`, `Game`, `BoardAction`, `SelectionState`, …) that the utils, hooks, and components share. `isGivenCell`, `isPlayerCell`, `isPlayerCellWithValue`, and `isPlayerCellWithMarks` are type guards, so callers narrow `value` without casts. Where `@types/ramda` can't infer a point-free helper, the helper is a plain typed function that still uses Ramda inside. An `as` cast needs a comment saying why.
+**Types.** `src/types.ts` holds the domain types (`Cell`, `Board`, `Game`, `BoardAction`, `SelectionState`, …) that the utils, hooks, and components share. `isGivenCell`, `isPlayerCell`, `isPlayerCellWithValue`, and `isPlayerCellWithMarks` are type guards, so callers narrow `value` without casts. An `as` cast needs a comment saying why.
 
 **Board model.** A board is a flat array of 81 cells, indexed row-major (`row * 9 + column`). `src/util/board.ts` provides `rowFromCount`/`columnFromCount`/`boxFromCount` to derive position from an index. A cell is `{ type, value }`:
 - `type: 'given'` — a given cell, populated from the puzzle; `value` is a number; immutable.
@@ -85,7 +85,7 @@ Source files containing JSX use `.tsx`; the rest use `.ts`. `package.json` sets 
 
 Saves from before v0.4.0 used `'puzzle'`/`'user'`; `migrateSavedGame` (`src/util/saved-game.ts`) converts them when the game loads.
 
-`src/util/cell.ts` holds the cell predicates/transforms; `src/util/board.ts` holds pure board transforms (`boardWith…` functions). These are curried Ramda-style. Setting a value toggles it (same value clears it) and clears that mark from related cells in the same row/column/box.
+`src/util/cell.ts` holds the cell predicates/transforms; `src/util/board.ts` holds pure board transforms (`boardWith…` functions). Setting a value toggles it (same value clears it) and clears that mark from related cells in the same row/column/box.
 
 **Puzzle input.** `src/util/decoder.ts` turns an 81-char string (`.` or `0` for blanks, whitespace ignored) into an array of numbers and `'.'`, which `makeBoard` converts into a board of given and player cells. Stock puzzles are strings in `src/puzzles/top95.ts`.
 
@@ -110,4 +110,4 @@ Saves from before v0.4.0 used `'puzzle'`/`'user'`; `migrateSavedGame` (`src/util
 
 ## Conventions
 
-Code is written in a point-free/functional style with Ramda (`import * as R from 'ramda'`); match it when editing utils and hooks.
+Code is written in a plain functional style: pure functions that return new values, built-in array and string methods (`map`, `filter`, `flatMap`, `with`, `toSorted`, `Set`), and `range` from `src/util/range.ts`. Functions take all their arguments at once, and the code uses no utility library.
