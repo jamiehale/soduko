@@ -37,7 +37,7 @@ Each group ends with the app building and every suite green. Unless a task says 
 
 ## 5. pr-screenshots skill
 
-- [ ] 5.1 Update `.claude/skills/pr-screenshots/capture.sh` to name the copied spec `zz-pr-screenshots.spec.<ext>` using the given file's extension, and `SKILL.md` to show a `.ts` capture spec with ESM imports reading `src/puzzles/top95.ts`, the new snapshot folder path, and a note that a base ref from before this change needs a `.js` spec (design Decision 10). Verify by running `capture.sh` with a one-state `.ts` spec against a base ref after this change (for example the branch's own `HEAD~1` once group 4 is in) and checking both PNGs look right.
+- [x] 5.1 Update `.claude/skills/pr-screenshots/capture.sh` to name the copied spec `zz-pr-screenshots.spec.<ext>` using the given file's extension, and `SKILL.md` to show a `.ts` capture spec with ESM imports reading `src/puzzles/top95.ts`, the new snapshot folder path, and a note that a base ref from before this change needs a `.js` spec (design Decision 10). Verify by running `capture.sh` with a one-state `.ts` spec against a base ref after this change (for example the branch's own `HEAD~1` once group 4 is in) and checking both PNGs look right.
 
 ## 6. Integration
 
