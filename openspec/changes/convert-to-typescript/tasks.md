@@ -42,7 +42,7 @@ Each group ends with the app building and every suite green. Unless a task says 
 ## 6. Integration
 
 - [x] 6.1 Run the full CI sequence locally from a clean install: `npm ci`, `npm run typecheck`, `npx vitest run`, `npm run lint`, `npm run build`, `npm run test:e2e`. Verify all pass, and that `npm run preview` serves the app with a saved game from before this change (seed `localStorage` from `e2e/fixtures/saved-game-v0.2.2.json` and from a save taken on `main`) loading the same board.
-- [ ] 6.2 With approval, push the branch and open a PR. Verify CI passes on `ubuntu-24.04`, including the new Typecheck step, with no visual snapshot changes in the diff.
+- [x] 6.2 With approval, push the branch and open a PR. Verify CI passes on `ubuntu-24.04`, including the new Typecheck step, with no visual snapshot changes in the diff.
 
 ## Workflow follow-up
 
