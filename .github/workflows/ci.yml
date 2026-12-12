@@ -2,6 +2,13 @@ name: CI
 
 on:
   pull_request:
+    # Matches deploy.yml: docs-only changes can't affect the build
+    paths-ignore:
+      - 'openspec/**'
+      - '.claude/**'
+      - 'README.md'
+      - 'CLAUDE.md'
+      - 'GLOSSARY.md'
   workflow_call:
 
 permissions:
