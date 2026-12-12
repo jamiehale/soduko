@@ -11,17 +11,19 @@ The user wants to see UI changes on the PR itself. After the PR exists (and agai
 
 Show the scenarios the change is about, using a real-looking board, not just the minimal e2e seeds. Usually 1 to 4 states. Good sources:
 - the change's spec scenarios (`openspec/changes/<name>/specs/`)
-- a stock puzzle from `src/puzzles/top95.js` with a cell selected
-- any visual baselines the PR changed: `git diff --name-only origin/main...HEAD -- e2e/visual.spec.js-snapshots/`
+- a stock puzzle from `src/puzzles/top95.ts` with a cell selected
+- any visual baselines the PR changed: `git diff --name-only origin/main...HEAD -- e2e/visual.spec.ts-snapshots/`
 
 ## 2. Write a temporary capture spec
 
-Put it in the scratchpad, not the repo. It uses `e2e/helpers.js` (`open`, `click`, `drag`, …) to seed and drive each state, and saves each screenshot as `<state>.png` under `process.env.SHOT_DIR`. Clip to the board where that's enough:
+Put it in the scratchpad, not the repo. It uses `e2e/helpers.ts` (`open`, `click`, `drag`, …) to seed and drive each state, and saves each screenshot as `<state>.png` under `process.env.SHOT_DIR`. Clip to the board where that's enough:
 
-```js
-const { test } = require('@playwright/test');
-const { open, click } = require('./helpers');
-const top95 = require('fs').readFileSync('src/puzzles/top95.js', 'utf8').match(/[0-9.]{81}/g);
+```ts
+import fs from 'fs';
+import { test } from '@playwright/test';
+import { open, click } from './helpers';
+
+const top95 = fs.readFileSync('src/puzzles/top95.ts', 'utf8').match(/[0-9.]{81}/g) ?? [];
 
 test('select a placed 4', async ({ page }) => {
   await open(page, top95[0]);
@@ -32,10 +34,12 @@ test('select a placed 4', async ({ page }) => {
 
 Each state needs its own `test`: `open()` seeds the saved game only once per page.
 
+The spec runs on both refs, so it must suit both. Playwright only runs `*.spec.ts` from the TypeScript conversion on, and `capture.sh` names the copy after the given file's extension. For a base ref from before that change (`*.spec.js`, CommonJS), write the spec as `.js` with `require` and read `src/puzzles/top95.js`. A before/after across the conversion itself needs both: run `capture.sh` once with each spec and keep the `before/` from the `.js` run and the `after/` from the `.ts` run.
+
 ## 3. Capture before and after
 
 ```bash
-.claude/skills/pr-screenshots/capture.sh <spec.js> <outdir> [base-ref]
+.claude/skills/pr-screenshots/capture.sh <spec.ts> <outdir> [base-ref]
 ```
 
 This runs the spec on the working tree (`<outdir>/after/`), then in a temporary worktree of `base-ref` (giving `<outdir>/before/`). By default `base-ref` is where the branch left `origin/main`, so the comparison is still right after the PR has been merged. It stops any dev server on :3000 between runs. Look at every PNG before posting. Each "after" must show what the spec says, and each "before" the old behavior.

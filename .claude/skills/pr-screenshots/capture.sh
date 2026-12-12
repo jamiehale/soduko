@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: capture.sh <spec.js> <outdir> [base-ref]
+# Usage: capture.sh <spec.ts> <outdir> [base-ref]
 # Runs a Playwright capture spec on the working tree (-> <outdir>/after) and on
 # base-ref in a temporary worktree (-> <outdir>/before). base-ref defaults to
 # where the branch left origin/main, which stays right after a squash merge.
@@ -9,7 +9,7 @@ spec=$(realpath "$1")
 out=$(realpath -m "$2")
 base=${3:-}
 repo=$(git rev-parse --show-toplevel)
-name=zz-pr-screenshots.spec.js
+name=zz-pr-screenshots.spec.${spec##*.}
 
 stop_server() {
   local pid

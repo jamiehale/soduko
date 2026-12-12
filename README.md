@@ -43,7 +43,7 @@ represents the following puzzle:
 
 ## Development
 
-soduko is built with React, MUI, and styled-components, using Vite.
+soduko is built with TypeScript, React, MUI, and styled-components, using Vite.
 
 Launch a development server at [http://localhost:3000](http://localhost:3000) using the following commands:
 
@@ -54,12 +54,13 @@ Build a production package into `build/` using the following command:
 
     $> npm run build
 
-Run the unit tests, lint, and the end-to-end/visual tests:
+Run the type check, unit tests, lint, and the end-to-end/visual tests:
 
+    $> npm run typecheck
     $> npm test
     $> npm run lint
     $> npm run test:e2e
 
 ## CI and deployment
 
-GitHub Actions runs the unit tests, lint, build, and end-to-end/visual tests on every pull request. Every push to `main` (except one that only changes `openspec/`, `.claude/`, `README.md`, or `CLAUDE.md`) runs the same checks and then deploys the build to a Cloudflare Worker (static assets, configured in `wrangler.jsonc`) with `wrangler deploy`. The deploy uses the `production` environment, which holds the `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable. To roll back, revert the commit on `main`.
+GitHub Actions runs the type check, unit tests, lint, build, and end-to-end/visual tests on every pull request. Every push to `main` (except one that only changes `openspec/`, `.claude/`, `README.md`, or `CLAUDE.md`) runs the same checks and then deploys the build to a Cloudflare Worker (static assets, configured in `wrangler.jsonc`) with `wrangler deploy`. The deploy uses the `production` environment, which holds the `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable. To roll back, revert the commit on `main`.
