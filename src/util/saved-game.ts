@@ -1,4 +1,3 @@
-import * as R from 'ramda';
 import type { Board, Cell, Game } from '../types';
 
 // Cell types used by saves from before v0.4.0
@@ -27,12 +26,12 @@ const migrateCell = (cell: LegacyCell): Cell => {
   }
 };
 
-const migrateBoard = (board: LegacyBoard): Board => R.map(migrateCell, board);
+const migrateBoard = (board: LegacyBoard): Board => board.map(migrateCell);
 
 // Converts a saved game to the current format; already-current saves are unchanged
 export const migrateSavedGame = (save: LegacySavedGame): Game => ({
   ...save,
   board: migrateBoard(save.board),
-  history: R.map(migrateBoard, save.history),
-  future: R.map(migrateBoard, save.future),
+  history: save.history.map(migrateBoard),
+  future: save.future.map(migrateBoard),
 });

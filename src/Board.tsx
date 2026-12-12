@@ -1,5 +1,4 @@
 import styled from 'styled-components';
-import * as R from 'ramda';
 import UnstyledCell from './Cell';
 import { rowFromCount, columnFromCount, boxFromCount } from './util/board';
 import { cellValueEquals, cellHasMark, cellHasStrike, isCellWithValue } from './util/cell';
@@ -21,17 +20,17 @@ const Container = styled.div`
 
 const highlightLevel = (row: number, column: number, box: number, cell: CellModel, selected: boolean, highlight: Highlight): HighlightLevel | undefined => {
   const { highlightRows = [], highlightColumns = [], highlightBoxes = [], highlightValue } = highlight;
-  if ((!R.isNil(highlightValue) && cellValueEquals(highlightValue, cell)) || selected) {
+  if ((highlightValue !== undefined && cellValueEquals(highlightValue, cell)) || selected) {
     return 'selected';
   }
   // A selected value can't go in any filled cell, or in a cell where the player struck it out
-  if (!R.isNil(highlightValue) && (isCellWithValue(cell) || cellHasStrike(highlightValue, cell))) {
+  if (highlightValue !== undefined && (isCellWithValue(cell) || cellHasStrike(highlightValue, cell))) {
     return 'peer';
   }
-  if (R.includes(row, highlightRows) || R.includes(column, highlightColumns) || R.includes(box, highlightBoxes)) {
+  if (highlightRows.includes(row) || highlightColumns.includes(column) || highlightBoxes.includes(box)) {
     return 'peer';
   }
-  if (!R.isNil(highlightValue) && cellHasMark(highlightValue, cell)) {
+  if (highlightValue !== undefined && cellHasMark(highlightValue, cell)) {
     return 'related';
   }
   return undefined;
@@ -61,11 +60,11 @@ const Board = ({
       key={cellKey(rowFromCount(i), columnFromCount(i))}
       data-cell={i}
       cell={cell}
-      highlight={highlightLevel(rowFromCount(i), columnFromCount(i), boxFromCount(i), cell, R.includes(i, selectedCells), highlight)}
-      error={R.includes(i, errorCells)}
-      onMouseDown={R.thunkify(onMouseDown)(i)}
-      onMouseUp={R.thunkify(onMouseUp)(i)}
-      onMouseOver={R.thunkify(onMouseOver)(i)}
+      highlight={highlightLevel(rowFromCount(i), columnFromCount(i), boxFromCount(i), cell, selectedCells.includes(i), highlight)}
+      error={errorCells.includes(i)}
+      onMouseDown={() => onMouseDown(i)}
+      onMouseUp={() => onMouseUp(i)}
+      onMouseOver={() => onMouseOver(i)}
       {...borderPropsFor(i)}
     />
   ));

@@ -1,4 +1,3 @@
-import * as R from 'ramda';
 import { columnFromCount, rowFromCount } from '../util/board';
 
 export type BorderProps = {
@@ -10,9 +9,9 @@ export type BorderProps = {
 
 const useBorder = () => {
   const borderPropsFor = (i: number): BorderProps => ({
-    borderLeft: R.includes(columnFromCount(i), [0, 3, 6]),
+    borderLeft: [0, 3, 6].includes(columnFromCount(i)),
     borderRight: columnFromCount(i) === 8,
-    borderTop: R.includes(rowFromCount(i), [0, 3, 6]),
+    borderTop: [0, 3, 6].includes(rowFromCount(i)),
     borderBottom: rowFromCount(i) === 8,
   });
 

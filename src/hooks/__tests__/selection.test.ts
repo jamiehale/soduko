@@ -1,8 +1,7 @@
-import * as R from 'ramda';
 import { selectionReducer, selectedCellsOf, initialSelectionState } from '../selection';
 import type { SelectionAction, SelectionState } from '../../types';
 
-const apply = (state: SelectionState, ...actions: SelectionAction[]) => R.reduce(selectionReducer, state, actions);
+const apply = (state: SelectionState, ...actions: SelectionAction[]) => actions.reduce(selectionReducer, state);
 
 const mouseDown = (cell: number): SelectionAction => ({ type: 'mouseDown', payload: { cell } });
 const mouseUp = (cell: number): SelectionAction => ({ type: 'mouseUp', payload: { cell } });

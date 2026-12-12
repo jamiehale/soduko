@@ -1,5 +1,4 @@
 import { useEffect, useReducer, type Dispatch } from 'react';
-import * as R from 'ramda';
 import useLocalStorage from './local-storage';
 import { migrateSavedGame, type LegacySavedGame } from '../util/saved-game';
 import { isGivenCell } from '../util/cell';
@@ -11,6 +10,7 @@ import {
   boardWithSetValue,
   boardWithSetValues,
   boardWithFilledMarks,
+  sameBoard,
 } from '../util/board';
 import type { BoardAction, Game, Placement, PuzzleEntry } from '../types';
 
@@ -34,30 +34,24 @@ export const boardReducer = (state: Game, action: BoardAction): Game => {
     case 'toggleMark': {
       const { cells, mark } = action.payload;
       const board = boardWithToggledMark(mark, cells, state.board);
-      if (R.equals(board, state.board)) {
+      if (sameBoard(board, state.board)) {
         return state;
       }
       return {
         board,
-        history: R.prepend(
-          state.board,
-          state.history,
-        ),
+        history: [state.board, ...state.history],
         future: [],
       };
     }
     case 'toggleStrike': {
       const { cells, mark } = action.payload;
       const board = boardWithToggledStrike(mark, cells, state.board);
-      if (R.equals(board, state.board)) {
+      if (sameBoard(board, state.board)) {
         return state;
       }
       return {
         board,
-        history: R.prepend(
-          state.board,
-          state.history,
-        ),
+        history: [state.board, ...state.history],
         future: [],
       };
     }
@@ -68,65 +62,50 @@ export const boardReducer = (state: Game, action: BoardAction): Game => {
       }
       return {
         board: boardWithSetValue(value, cellIndex, state.board),
-        history: R.prepend(
-          state.board,
-          state.history,
-        ),
+        history: [state.board, ...state.history],
         future: [],
       };
     }
     case 'setMany': {
       const { placements } = action.payload;
-      if (R.isEmpty(placements)) {
+      if (placements.length === 0) {
         return state;
       }
       return {
         board: boardWithSetValues(placements, state.board),
-        history: R.prepend(
-          state.board,
-          state.history,
-        ),
+        history: [state.board, ...state.history],
         future: [],
       };
     }
     case 'fillMarks': {
       const board = boardWithFilledMarks(state.board);
-      if (R.equals(board, state.board)) {
+      if (sameBoard(board, state.board)) {
         return state;
       }
       return {
         board,
-        history: R.prepend(
-          state.board,
-          state.history,
-        ),
+        history: [state.board, ...state.history],
         future: [],
       };
     }
     case 'undo': {
-      if (R.isEmpty(state.history)) {
+      if (state.history.length === 0) {
         return state;
       }
       return {
         board: state.history[0],
-        history: R.tail(state.history),
-        future: R.prepend(
-          state.board,
-          state.future,
-        ),
+        history: state.history.slice(1),
+        future: [state.board, ...state.future],
       };
     }
     case 'redo': {
-      if (R.isEmpty(state.future)) {
+      if (state.future.length === 0) {
         return state;
       }
       return {
         board: state.future[0],
-        history: R.prepend(
-          state.board,
-          state.history,
-        ),
-        future: R.tail(state.future),
+        history: [state.board, ...state.history],
+        future: state.future.slice(1),
       };
     }
     default: {
@@ -141,7 +120,7 @@ const useBoard = () => {
   const [state, dispatch] = useReducer(
     boardReducer,
     (storedState && migrateSavedGame(storedState)) || {
-      board: makeBoard(R.repeat('.', 81)),
+      board: makeBoard(Array(81).fill('.')),
       history: [],
       future: [],
     },
@@ -151,8 +130,8 @@ const useBoard = () => {
     setStoredState(state);
   }, [setStoredState, state]);
 
-  const canUndo = !R.isEmpty(state.history);
-  const canRedo = !R.isEmpty(state.future);
+  const canUndo = state.history.length > 0;
+  const canRedo = state.future.length > 0;
 
   return {
     dispatch,

@@ -1,5 +1,4 @@
 import { useCallback, useState, type ChangeEvent, type ComponentPropsWithoutRef, type SyntheticEvent } from 'react';
-import * as R from 'ramda';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
@@ -62,14 +61,14 @@ const NewGameDialog = ({
   }, [setTab]);
   
   const handleChangePuzzle = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setCustomPuzzle(R.replace(/[^0-9.]/g, '', e.target.value));
+    setCustomPuzzle(e.target.value.replace(/[^0-9.]/g, ''));
   }, [setCustomPuzzle]);
 
   const handleChangeStockPuzzle = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     setStockPuzzle(e.target.value);
   }, [setStockPuzzle]);
 
-  const isValid = (tab === 0 && !R.isEmpty(stockPuzzle)) || (tab === 1 && R.length(customPuzzle) === 81);
+  const isValid = (tab === 0 && stockPuzzle.length > 0) || (tab === 1 && customPuzzle.length === 81);
 
   const stockPuzzleOptions = stockPuzzles.map(
     (stockPuzzle, i) => (
