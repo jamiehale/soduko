@@ -49,7 +49,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['e2e/**/*.{js,ts}', '*.config.ts'],
+    files: ['e2e/**/*.ts', '*.config.ts'],
     languageOptions: {
       sourceType: 'module',
       globals: { ...globals.node, ...globals.browser },

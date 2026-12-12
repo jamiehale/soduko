@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: '*.spec.js',
+  testMatch: '*.spec.ts',
   fullyParallel: true,
   use: {
     ...devices['Desktop Chrome'],

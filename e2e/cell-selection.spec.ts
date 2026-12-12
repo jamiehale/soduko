@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   COLORS,
   EMPTY,
@@ -11,13 +11,14 @@ import {
   settle,
   customPuzzleField,
   cancelNewGame,
+  center,
 } from './helpers';
 
 // Cell 40 is row 4, column 4, box 4. Its peers include 36 (row), 4 (column),
 // and 30 (box). Cell 0 shares nothing with it.
 
-const backgrounds = async (page, cells) => {
-  const result = {};
+const backgrounds = async (page: Page, cells: number[]) => {
+  const result: Record<number, string> = {};
   for (const i of cells) {
     result[i] = await cellBackground(page, i);
   }
@@ -69,10 +70,7 @@ test.describe('drag to select', () => {
 
   test('shows cells as selected while the drag is in progress', async ({ page }) => {
     await open(page, EMPTY);
-    const point = async (i) => {
-      const box = await cell(page, i).boundingBox();
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    };
+    const point = (i: number) => center(page, i);
     const start = await point(0);
     const end = await point(1);
     await page.mouse.move(start.x, start.y);
@@ -233,7 +231,7 @@ test.describe('digit highlight', () => {
   // 40 and 0 hold 7; 80 has pencil mark 7 outside every 7's areas; 61 is outside them too
   const options = { values: { 40: 7, 0: 7 }, marks: { 80: [7] } };
 
-  const type = async (page, key) => {
+  const type = async (page: Page, key: string) => {
     await page.keyboard.press(key);
     await settle(page);
   };
@@ -446,7 +444,7 @@ test.describe('marked digit highlight', () => {
   const options = { values: { 0: 7, 40: 7 } };
   const ROW_8 = [78, 79, 80];
 
-  const type = async (page, key) => {
+  const type = async (page: Page, key: string) => {
     await page.keyboard.press(key);
     await settle(page);
   };
@@ -505,8 +503,8 @@ test.describe('marked digit highlight', () => {
 
   test('a pencil mark on one held cell stays highlighted after release', async ({ page }) => {
     await open(page, EMPTY, { values: { 0: 3 } });
-    const box = await cell(page, 80).boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const point = await center(page, 80);
+    await page.mouse.move(point.x, point.y);
     await page.mouse.down();
     await settle(page);
     await page.keyboard.press('3');

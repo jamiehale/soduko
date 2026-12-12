@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   COLORS,
   open,
@@ -18,21 +18,23 @@ import {
   SOLUTION,
   customPuzzleField,
   cancelNewGame,
+  center,
+  type GameOptions,
 } from './helpers';
 
 // In the default puzzle, cells 1 (8) and 4 (4) are given cells; 0, 2, 3 are empty.
 
 // Installs the clock, seeds the game, and selects a cell while time still
 // flows. Then the clock is paused, so each 500ms step is run by hand.
-const openAndSelect = async (page, cellIndex, options, puzzle) => {
+const openAndSelect = async (page: Page, cellIndex: number, options?: GameOptions, puzzle?: string) => {
   await page.clock.install();
   await open(page, puzzle, options);
   await click(page, cellIndex);
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
 };
 
-const undoButton = (page) => page.getByTestId('undo');
-const redoButton = (page) => page.getByTestId('redo');
+const undoButton = (page: Page) => page.getByTestId('undo');
+const redoButton = (page: Page) => page.getByTestId('redo');
 
 test.describe('enter a value in a single selected cell', () => {
   test('sets a value in an empty cell', async ({ page }) => {
@@ -123,8 +125,8 @@ test.describe('toggle pencil marks across a selection', () => {
 
   test('holding the mouse on one cell marks instead of setting a value', async ({ page }) => {
     await open(page);
-    const box = await cell(page, 0).boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const point = await center(page, 0);
+    await page.mouse.move(point.x, point.y);
     await page.mouse.down();
     await settle(page);
     await page.keyboard.press('7');
@@ -140,7 +142,7 @@ test.describe('toggle pencil marks across a selection', () => {
     await page.keyboard.press('6');
     expect(await cellMarks(page, 2)).toEqual([1, 6, 9]);
     const slots = await cell(page, 2).evaluate(
-      (el) => Array.from(el.firstElementChild.children).map((c) => c.textContent),
+      (el) => Array.from(el.firstElementChild!.children).map((c) => c.textContent),
     );
     expect(slots).toEqual(['1', '', '', '', '', '6', '', '', '9']);
   });
@@ -304,8 +306,8 @@ test.describe('auto-set box singles', () => {
   test('toggling marks does not fill', async ({ page }) => {
     await page.clock.install();
     await open(page, undefined, { marks: BOX_0_SINGLE });
-    const box = await cell(page, 20).boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const point = await center(page, 20);
+    await page.mouse.move(point.x, point.y);
     await page.mouse.down();
     await settle(page);
     await page.keyboard.press('7');
@@ -483,8 +485,8 @@ test.describe('auto-set box singles', () => {
       await openAndSelect(page, 78, PENDING);
       await page.keyboard.press('1');
       await page.clock.runFor(100);
-      const box = await cell(page, 2).boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      const point = await center(page, 2);
+      await page.mouse.move(point.x, point.y);
       await page.mouse.down();
       await page.clock.runFor(100);
       await page.keyboard.press('9');
@@ -508,15 +510,15 @@ test.describe('auto-set box singles', () => {
 test.describe('fill pencil marks', () => {
   // In the default puzzle, cell 0 sees 8 and 4 in its row, 3, 9, and 2 in its
   // column, and 8 and 3 in its box, so its possible digits are 1, 5, 6, 7.
-  const fillButton = (page) => page.getByTestId('fill-marks');
+  const fillButton = (page: Page) => page.getByTestId('fill-marks');
 
-  const fill = async (page) => {
+  const fill = async (page: Page) => {
     await fillButton(page).click();
     await settle(page);
   };
 
   // Reads every cell's marks in index order, or null for a cell with a value
-  const boardMarks = (page) => page.locator('[data-cell]').evaluateAll((els) => els.map((el) => {
+  const boardMarks = (page: Page) => page.locator('[data-cell]').evaluateAll((els) => els.map((el) => {
     const content = el.firstElementChild;
     if (!content || content.children.length !== 9) {
       return null;
@@ -524,7 +526,7 @@ test.describe('fill pencil marks', () => {
     return Array.from(content.children).map((c) => c.textContent.trim()).filter((t) => t !== '').map(Number);
   }));
 
-  const peers = (i) => Array.from({ length: 81 }, (_, j) => j).filter((j) => j !== i && (
+  const peers = (i: number) => Array.from({ length: 81 }, (_, j) => j).filter((j) => j !== i && (
     Math.floor(j / 9) === Math.floor(i / 9)
     || j % 9 === i % 9
     || (Math.floor(j / 27) === Math.floor(i / 27) && Math.floor((j % 9) / 3) === Math.floor((i % 9) / 3))
@@ -547,7 +549,7 @@ test.describe('fill pencil marks', () => {
     const marks = await boardMarks(page);
     givenValues(PUZZLE).forEach((value, i) => {
       if (value === null) {
-        expect(marks[i].length, `cell ${i}`).toBeGreaterThan(0);
+        expect(marks[i]?.length, `cell ${i}`).toBeGreaterThan(0);
       }
     });
   });
@@ -652,9 +654,9 @@ test.describe('fill pencil marks', () => {
 });
 
 test.describe('struck marks', () => {
-  const holdOn = async (page, cellIndex) => {
-    const box = await cell(page, cellIndex).boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const holdOn = async (page: Page, cellIndex: number) => {
+    const point = await center(page, cellIndex);
+    await page.mouse.move(point.x, point.y);
     await page.mouse.down();
     await settle(page);
   };
@@ -669,7 +671,7 @@ test.describe('struck marks', () => {
   test('draws the strike as a soft red line through a grey digit', async ({ page }) => {
     await open(page, undefined, { marks: { 0: [1] }, strikes: { 0: [5] } });
     const styles = await cell(page, 0).evaluate((el) => [0, 4].map((i) => {
-      const slot = getComputedStyle(el.firstElementChild.children[i]);
+      const slot = getComputedStyle(el.firstElementChild!.children[i]);
       return { line: slot.textDecorationLine, lineColor: slot.textDecorationColor, color: slot.color, weight: slot.fontWeight };
     }));
     expect(styles[0]).toMatchObject({ line: 'none', color: COLORS.mark, weight: '600' });
@@ -803,7 +805,7 @@ test.describe('struck marks', () => {
 
   test.describe('fill pencil marks', () => {
     // Cell 0's possible digits are 1, 5, 6, 7; its row holds the given 8
-    const fill = async (page) => {
+    const fill = async (page: Page) => {
       await page.getByTestId('fill-marks').click();
       await settle(page);
     };
@@ -867,9 +869,9 @@ test.describe('struck marks', () => {
 });
 
 test.describe('marks skip digits a peer holds', () => {
-  const holdOn = async (page, cellIndex) => {
-    const box = await cell(page, cellIndex).boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const holdOn = async (page: Page, cellIndex: number) => {
+    const point = await center(page, cellIndex);
+    await page.mouse.move(point.x, point.y);
     await page.mouse.down();
     await settle(page);
   };

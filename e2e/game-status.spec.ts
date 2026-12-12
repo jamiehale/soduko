@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   COLORS,
   EMPTY,
@@ -9,7 +9,7 @@ import {
   click,
 } from './helpers';
 
-const solved = (page) => page.getByText('Solved', { exact: true });
+const solved = (page: Page) => page.getByText('Solved', { exact: true });
 
 // The solution with cell 40 blank
 const nearlySolved = `${SOLUTION.slice(0, 40)}.${SOLUTION.slice(41)}`;

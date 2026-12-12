@@ -29,11 +29,11 @@ Each group ends with the app building and every suite green. Unless a task says 
 
 ## 4. End-to-end suite
 
-- [ ] 4.1 Convert `e2e/helpers.js` → `helpers.ts` (ESM exports, typed `open(page, puzzle, options)` and readers; reuse types from `src/types.ts` for the saved-game shape). Verify `npm run typecheck` passes.
-- [ ] 4.2 Rename every `e2e/*.spec.js` to `.spec.ts` with ESM imports, and in the same commit `git mv e2e/visual.spec.js-snapshots e2e/visual.spec.ts-snapshots`. Set `testMatch: '*.spec.ts'`. Verify `npm run test:e2e` passes, its output has no "writing actual" or "missing snapshot" lines, and `git status` shows only renames under the snapshot folder.
-- [ ] 4.3 Convert `e2e/capture-fixture.js` → `capture-fixture.ts` with only erasable syntax. Verify `npm start` then `node e2e/capture-fixture.ts scratch-check` writes a fixture that matches the current saved-game shape, then delete that file. `e2e/fixtures/saved-game-v0.2.2.json` stays untouched (`git diff --quiet` on it).
-- [ ] 4.4 Remove `allowJs` from `tsconfig.e2e.json` and the remaining `.js` globs from `eslint.config.ts`. Verify `git ls-files '*.js' '*.jsx' '*.mjs' '*.cjs'` lists nothing outside `public/` and checks pass.
-- [ ] 4.5 Update `CLAUDE.md`'s Commands and Tests sections (`e2e/board-editing.spec.ts`, `e2e/visual.spec.ts-snapshots/`, `e2e/helpers.ts`, `node e2e/capture-fixture.ts`) and the README's commands. Verify every command listed runs as written.
+- [x] 4.1 Convert `e2e/helpers.js` → `helpers.ts` (ESM exports, typed `open(page, puzzle, options)` and readers; reuse types from `src/types.ts` for the saved-game shape). Verify `npm run typecheck` passes.
+- [x] 4.2 Rename every `e2e/*.spec.js` to `.spec.ts` with ESM imports, and in the same commit `git mv e2e/visual.spec.js-snapshots e2e/visual.spec.ts-snapshots`. Set `testMatch: '*.spec.ts'`. Verify `npm run test:e2e` passes, its output has no "writing actual" or "missing snapshot" lines, and `git status` shows only renames under the snapshot folder.
+- [x] 4.3 Convert `e2e/capture-fixture.js` → `capture-fixture.ts` with only erasable syntax. Verify `npm start` then `node e2e/capture-fixture.ts scratch-check` writes a fixture that matches the current saved-game shape, then delete that file. `e2e/fixtures/saved-game-v0.2.2.json` stays untouched (`git diff --quiet` on it).
+- [x] 4.4 Remove `allowJs` from `tsconfig.e2e.json` and the remaining `.js` globs from `eslint.config.ts`. Verify `git ls-files '*.js' '*.jsx' '*.mjs' '*.cjs'` lists nothing outside `public/` and checks pass.
+- [x] 4.5 Update `CLAUDE.md`'s Commands and Tests sections (`e2e/board-editing.spec.ts`, `e2e/visual.spec.ts-snapshots/`, `e2e/helpers.ts`, `node e2e/capture-fixture.ts`) and the README's commands. Verify every command listed runs as written.
 
 ## 5. pr-screenshots skill
 

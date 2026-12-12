@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   COLORS,
   EMPTY,
@@ -19,21 +19,22 @@ import {
   boardValues,
   givenValues,
 } from './helpers';
+import type { Game } from '../src/types';
 
 const STOCK_PUZZLE_1 = '4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......';
 
-const reload = async (page) => {
+const reload = async (page: Page) => {
   await page.reload();
   await page.getByTestId('board').waitFor();
 };
 
-const openRaw = async (page, raw) => {
+const openRaw = async (page: Page, raw: string | null) => {
   await seedRaw(page, raw);
   await page.goto('/');
   await page.getByTestId('board').waitFor();
 };
 
-const expectEmptyDefaultBoard = async (page) => {
+const expectEmptyDefaultBoard = async (page: Page) => {
   expect(await boardValues(page)).toEqual(givenValues(EMPTY));
   await expect(page.getByTestId('undo')).toBeDisabled();
   await expect(page.getByTestId('redo')).toBeDisabled();
@@ -126,11 +127,11 @@ test('given cells from a v0.2.2 save stay unchangeable', async ({ page }) => {
 });
 
 // Saves from before v0.4.0 named the cell types 'puzzle' and 'user'
-const toOldFormat = (state) => JSON.stringify(state)
+const toOldFormat = (state: Game) => JSON.stringify(state)
   .replaceAll('"type":"given"', '"type":"puzzle"')
   .replaceAll('"type":"player"', '"type":"user"');
 
-const cellTypes = (state) => new Set([state.board, ...state.history, ...state.future].flat().map((c) => c.type));
+const cellTypes = (state: Game) => new Set([state.board, ...state.history, ...state.future].flat().map((c) => c.type));
 
 test('an old-format save is rewritten in the current format on the next change', async ({ page }) => {
   const state = buildState(PUZZLE, { values: { 2: 7 }, marks: { 3: [1, 2] }, history: [{ values: {} }] });

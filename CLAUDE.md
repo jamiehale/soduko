@@ -20,7 +20,7 @@ Use npm (`package-lock.json`); Node version is pinned in `.nvmrc`.
 - `npm run lint` — ESLint 9 flat config (`eslint.config.ts`, loaded through `jiti`) with `typescript-eslint`, tuned to match the old CRA `react-app` rules. Stays on ESLint 9 until `eslint-plugin-react` supports ESLint 10
 - `npm run typecheck` — `tsc -b` over `tsconfig.json`, which references one project per environment: `tsconfig.app.json` (`src/`), `tsconfig.e2e.json` (`e2e/`), `tsconfig.node.json` (the config files). Emits nothing; build info goes to `node_modules/.tmp/`
 - `npm run test:e2e` — Playwright behavior + visual suite (Chromium); starts the dev server itself or reuses one already on :3000
-- `npx playwright test e2e/board-editing.spec.js` — single e2e spec; add `-g "test name"` to filter
+- `npx playwright test e2e/board-editing.spec.ts` — single e2e spec; add `-g "test name"` to filter
 - `npx playwright test --update-snapshots` — regenerate visual baselines. Only for an intended visual change or a confirmed environment-only diff (font/OS update); review the new PNGs and say why in the commit.
 
 Source files containing JSX use `.tsx`; the rest use `.ts`. `package.json` sets `"type": "module"`, so every file uses `import`/`export`. The configs are TypeScript: `vite.config.ts` (Vite and Vitest), `playwright.config.ts`, `eslint.config.ts`.
@@ -28,10 +28,10 @@ Source files containing JSX use `.tsx`; the rest use `.ts`. `package.json` sets 
 ## Tests
 
 - **Unit** (`src/**/__tests__/`): pure `src/util/` functions, the exported `boardReducer`/`selectionReducer`, and `useGame`/`useHighlight` (plain functions, called directly). They use Vitest globals (`describe`/`it`/`expect`); none need a DOM, so Vitest runs in the `node` environment. Tests are type-checked like the app, so test data must be valid cells and actions.
-- **E2E** (`e2e/*.spec.js`): one spec per capability in `openspec/specs/`, plus `visual.spec.js` (screenshots in `e2e/visual.spec.js-snapshots/`, Linux/Chromium-specific). Screenshots compare with a per-pixel `threshold` of 0.05 (`playwright.config.ts`); Playwright's default 0.2 can't tell the peer (`#ddf`) and related (`#ffff44`) backgrounds from white. These are the regression gate for dependency upgrades and must not depend on React/MUI internals.
+- **E2E** (`e2e/*.spec.ts`): one spec per capability in `openspec/specs/`, plus `visual.spec.ts` (screenshots in `e2e/visual.spec.ts-snapshots/`, Linux/Chromium-specific; Playwright names the folder after the spec file, so renaming the spec means moving the folder with `git mv`). Screenshots compare with a per-pixel `threshold` of 0.05 (`playwright.config.ts`); Playwright's default 0.2 can't tell the peer (`#ddf`) and related (`#ffff44`) backgrounds from white. These are the regression gate for dependency upgrades and must not depend on React/MUI internals.
 - DOM hooks for tests: `data-testid="board"`, `data-cell="<index>"` on each cell, and `data-testid` `help`/`undo`/`redo` on the icon buttons. Keep them when refactoring components.
-- `e2e/helpers.js` seeds a game by writing the saved-game format to `localStorage` before load (`open(page, puzzle, { values, marks, history, future })`) and reads cell value/marks/colors from the DOM. Assert highlight state through computed colors.
-- `e2e/fixtures/saved-game-v0.2.2.json` is a real v0.2.2 save; never regenerate it. `e2e/capture-fixture.js` exists only to capture fixtures for future formats.
+- `e2e/helpers.ts` seeds a game by writing the saved-game format to `localStorage` before load (`open(page, puzzle, { values, marks, history, future })`) and reads cell value/marks/colors from the DOM. Assert highlight state through computed colors.
+- `e2e/fixtures/saved-game-v0.2.2.json` is a real v0.2.2 save; never regenerate it. `e2e/capture-fixture.ts` exists only to capture fixtures for future formats; run it with `node e2e/capture-fixture.ts <name>` against `npm start` (Node strips the types, so it uses only erasable syntax).
 
 ## CI and deployment
 

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
   COLORS,
   EMPTY,
@@ -18,7 +18,7 @@ const highlightOptions = {
   marks: { 2: [6, 8], 70: [1, 8], 72: [2, 3] },
 };
 
-const openDialog = async (page, button) => {
+const openDialog = async (page: Page, button: Locator) => {
   await button.click();
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
@@ -135,7 +135,7 @@ test.describe('cell state colors', () => {
   test('text color follows content, background follows state', async ({ page }) => {
     await open(page, PUZZLE, { ...highlightOptions, values: { ...highlightOptions.values, 17: 1 } });
     await click(page, 1);
-    const states = {};
+    const states: Record<number, Awaited<ReturnType<typeof cellState>>> = {};
     for (const i of [1, 42, 50, 2, 70, 13, 80, 16, 17]) {
       states[i] = await cellState(page, i);
     }

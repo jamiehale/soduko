@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
   PUZZLE,
   EMPTY,
@@ -11,16 +11,16 @@ import {
 
 const STOCK_PUZZLE_1 = '4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......';
 
-const openNewGame = async (page) => {
+const openNewGame = async (page: Page) => {
   await page.getByRole('button', { name: 'New' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('New Game');
   return dialog;
 };
 
-const startButton = (dialog) => dialog.getByRole('button', { name: 'Start' });
+const startButton = (dialog: Locator) => dialog.getByRole('button', { name: 'Start' });
 
-const chooseCustom = async (dialog, puzzle) => {
+const chooseCustom = async (dialog: Locator, puzzle: string) => {
   await dialog.getByRole('tab', { name: 'Custom' }).click();
   await dialog.getByRole('textbox').fill(puzzle);
 };

@@ -2,6 +2,9 @@
 // (`data-testid`, `data-cell`) and the saved-game format in local storage, so
 // they keep working across framework and styling-library upgrades.
 
+import type { Page } from '@playwright/test';
+import type { Board, Cell, Game } from '../src/types';
+
 const STORAGE_KEY = 'soduko';
 
 const COLORS = {
@@ -26,22 +29,35 @@ const SOLUTION = Array.from({ length: 81 }, (_, i) => {
 
 const EMPTY = '.'.repeat(81);
 
-const index = (row, column) => row * 9 + column;
+const index = (row: number, column: number) => row * 9 + column;
+
+type BoardOptions = {
+  values?: Record<number, number>;
+  marks?: Record<number, number[]>;
+  strikes?: Record<number, number[]>;
+};
+
+type BoardSnapshot = BoardOptions & { puzzle?: string };
+
+export type GameOptions = BoardOptions & {
+  history?: BoardSnapshot[];
+  future?: BoardSnapshot[];
+};
 
 // Builds a board in the saved-game format from an 81-character puzzle string
 // ('.' or '0' blank), plus optional player values, marks, and strikes keyed by cell index.
-const buildBoard = (puzzle, { values = {}, marks = {}, strikes = {} } = {}) => puzzle.split('').map((ch, i) => {
+const buildBoard = (puzzle: string, { values = {}, marks = {}, strikes = {} }: BoardOptions = {}): Board => puzzle.split('').map((ch, i): Cell => {
   if (ch !== '.' && ch !== '0') {
     return { type: 'given', value: Number(ch) };
   }
   if (values[i] !== undefined) {
     return { type: 'player', value: values[i] };
   }
-  const cell = { type: 'player', value: marks[i] || [] };
+  const cell: Cell = { type: 'player', value: marks[i] || [] };
   return strikes[i] ? { ...cell, strikes: strikes[i] } : cell;
 });
 
-const buildState = (puzzle, options = {}) => ({
+const buildState = (puzzle: string, options: GameOptions = {}): Game => ({
   board: buildBoard(puzzle, options),
   history: (options.history || []).map((h) => buildBoard(h.puzzle || puzzle, h)),
   future: (options.future || []).map((f) => buildBoard(f.puzzle || puzzle, f)),
@@ -49,7 +65,8 @@ const buildState = (puzzle, options = {}) => ({
 
 // Writes raw saved data before the app loads. Runs only on the first page load
 // of the test, so reloads see whatever the app itself saved.
-const seedRaw = async (page, raw) => {
+const seedRaw = async (page: Page, raw: string | null) => {
+  const args: [string, string | null] = [STORAGE_KEY, raw];
   await page.addInitScript(([key, value]) => {
     if (!window.sessionStorage.getItem('__seeded')) {
       window.sessionStorage.setItem('__seeded', '1');
@@ -59,29 +76,29 @@ const seedRaw = async (page, raw) => {
         window.localStorage.setItem(key, value);
       }
     }
-  }, [STORAGE_KEY, raw]);
+  }, args);
 };
 
-const seed = (page, state) => seedRaw(page, JSON.stringify(state));
+const seed = (page: Page, state: Game) => seedRaw(page, JSON.stringify(state));
 
 // Seeds a game and opens the app
-const open = async (page, puzzle = PUZZLE, options = {}) => {
+const open = async (page: Page, puzzle = PUZZLE, options: GameOptions = {}) => {
   await seed(page, buildState(puzzle, options));
   await page.goto('/');
   await page.getByTestId('board').waitFor();
 };
 
-const cell = (page, i) => page.locator(`[data-cell="${i}"]`);
+const cell = (page: Page, i: number) => page.locator(`[data-cell="${i}"]`);
 
 // Reads what a cell shows: its value (number or null), its marks, its struck
 // marks (told apart by a line-through), and its colors
-const cellState = (page, i) => cell(page, i).evaluate((el) => {
+const cellState = (page: Page, i: number) => cell(page, i).evaluate((el) => {
   const content = el.firstElementChild;
   const isMarks = content && content.children.length === 9;
-  const text = (node) => (node ? node.textContent.trim() : '');
+  const text = (node: Element | null) => (node ? (node.textContent ?? '').trim() : '');
   const textNode = isMarks ? null : content;
-  const isStruck = (node) => getComputedStyle(node).textDecorationLine.includes('line-through');
-  const digits = (struck) => (isMarks
+  const isStruck = (node: Element) => getComputedStyle(node).textDecorationLine.includes('line-through');
+  const digits = (struck: boolean) => (isMarks && content
     ? Array.from(content.children).filter((node) => isStruck(node) === struck).map(text).filter((t) => t !== '').map(Number)
     : []);
   return {
@@ -93,26 +110,29 @@ const cellState = (page, i) => cell(page, i).evaluate((el) => {
   };
 });
 
-const cellValue = async (page, i) => (await cellState(page, i)).value;
-const cellMarks = async (page, i) => (await cellState(page, i)).marks;
-const cellStrikes = async (page, i) => (await cellState(page, i)).strikes;
-const cellBackground = async (page, i) => (await cellState(page, i)).background;
+const cellValue = async (page: Page, i: number) => (await cellState(page, i)).value;
+const cellMarks = async (page: Page, i: number) => (await cellState(page, i)).marks;
+const cellStrikes = async (page: Page, i: number) => (await cellState(page, i)).strikes;
+const cellBackground = async (page: Page, i: number) => (await cellState(page, i)).background;
 
 // Waits for a frame plus a task, so React has re-rendered and run its effects
 // (the keyboard listener picks up new selection state in an effect) before the
 // next input. A person can't type within one frame of a click; a test can.
-const settle = (page) => page.evaluate(() => new Promise((resolve) => {
+const settle = (page: Page) => page.evaluate(() => new Promise((resolve) => {
   requestAnimationFrame(() => setTimeout(resolve, 0));
 }));
 
-const center = async (page, i) => {
+const center = async (page: Page, i: number) => {
   const box = await cell(page, i).boundingBox();
+  if (!box) {
+    throw new Error(`cell ${i} is not visible`);
+  }
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
 // Presses on the first cell, moves through each following cell's center, and
 // releases on the last one
-const drag = async (page, cells) => {
+const drag = async (page: Page, cells: number[]) => {
   const start = await center(page, cells[0]);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
@@ -124,28 +144,28 @@ const drag = async (page, cells) => {
   await settle(page);
 };
 
-const click = async (page, i) => {
+const click = async (page: Page, i: number) => {
   await cell(page, i).click();
   await settle(page);
 };
 
 // Opens New Game on the Custom tab and returns its puzzle field. Type into it
 // with pressSequentially, not fill(): fill() sends no keydown events.
-const customPuzzleField = async (page) => {
+const customPuzzleField = async (page: Page) => {
   await page.getByRole('button', { name: 'New' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('tab', { name: 'Custom' }).click();
   return dialog.getByRole('textbox');
 };
 
-const cancelNewGame = async (page) => {
+const cancelNewGame = async (page: Page) => {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await dialog.waitFor({ state: 'hidden' });
   await settle(page);
 };
 
-const savedState = (page) => page.evaluate((key) => JSON.parse(window.localStorage.getItem(key)), STORAGE_KEY);
+const savedState = (page: Page) => page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? 'null'), STORAGE_KEY);
 
 export {
   COLORS,
@@ -165,6 +185,7 @@ export {
   cellStrikes,
   cellBackground,
   settle,
+  center,
   drag,
   click,
   customPuzzleField,
@@ -173,15 +194,15 @@ export {
 };
 
 // Reads every cell as [value or null, ...] in index order
-const boardValues = (page) => page.locator('[data-cell]').evaluateAll((els) => els.map((el) => {
+const boardValues = (page: Page) => page.locator('[data-cell]').evaluateAll((els) => els.map((el) => {
   const content = el.firstElementChild;
   if (!content || content.children.length === 9) {
     return null;
   }
-  return Number(content.textContent.trim());
+  return Number((content.textContent ?? '').trim());
 }));
 
 // The given values a puzzle string puts on the board, in the same shape as boardValues
-const givenValues = (puzzle) => puzzle.split('').map((ch) => (ch === '.' || ch === '0' ? null : Number(ch)));
+const givenValues = (puzzle: string) => puzzle.split('').map((ch) => (ch === '.' || ch === '0' ? null : Number(ch)));
 
 export { boardValues, givenValues };

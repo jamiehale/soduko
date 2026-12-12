@@ -1,8 +1,8 @@
 // Captures a saved game from the running app into e2e/fixtures/. Not part of
-// the test suite (Playwright only runs *.spec.js). Re-run only to capture a new
+// the test suite (Playwright only runs *.spec.ts). Re-run only to capture a new
 // format; the committed v0.2.2 fixture must never be regenerated.
 //
-// Usage: start the app (`npm start`), then `node e2e/capture-fixture.js <name>`
+// Usage: start the app (`npm start`), then `node e2e/capture-fixture.ts <name>`
 
 import fs from 'fs';
 import path from 'path';
@@ -10,14 +10,14 @@ import { chromium } from '@playwright/test';
 
 const BASE_URL = 'http://localhost:3000';
 
-const main = async (name) => {
+const main = async (name: string) => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await page.goto(BASE_URL);
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
 
-  const cell = (i) => page.locator(`[data-cell="${i}"]`);
+  const cell = (i: number) => page.locator(`[data-cell="${i}"]`);
 
   // Stock puzzle 1
   await page.getByRole('button', { name: 'New' }).click();
@@ -32,6 +32,9 @@ const main = async (name) => {
   await page.keyboard.press('2');
   const from = await cell(2).boundingBox();
   const to = await cell(3).boundingBox();
+  if (!from || !to) {
+    throw new Error('cells 2 and 3 are not visible');
+  }
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 2 });
@@ -46,7 +49,7 @@ const main = async (name) => {
   await browser.close();
 
   const file = path.join(import.meta.dirname, 'fixtures', `${name}.json`);
-  fs.writeFileSync(file, `${JSON.stringify(JSON.parse(saved), null, 2)}\n`);
+  fs.writeFileSync(file, `${JSON.stringify(JSON.parse(saved ?? 'null'), null, 2)}\n`);
   console.log(`Wrote ${file}`);
 };
 
