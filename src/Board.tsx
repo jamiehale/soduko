@@ -4,8 +4,9 @@ import UnstyledCell from './Cell';
 import { rowFromCount, columnFromCount, boxFromCount } from './util/board';
 import { cellValueEquals, cellHasMark, cellHasStrike, isCellWithValue } from './util/cell';
 import useBorder from './hooks/border';
+import type { Board as BoardModel, Cell as CellModel, Highlight, HighlightLevel } from './types';
 
-const cellKey = (row, column) => `${row}|${column}`;
+const cellKey = (row: number, column: number) => `${row}|${column}`;
 
 const Cell = styled(UnstyledCell)``;
 
@@ -18,7 +19,7 @@ const Container = styled.div`
   }
 `;
 
-const highlightLevel = (row, column, box, cell, selected, highlight) => {
+const highlightLevel = (row: number, column: number, box: number, cell: CellModel, selected: boolean, highlight: Highlight): HighlightLevel | undefined => {
   const { highlightRows = [], highlightColumns = [], highlightBoxes = [], highlightValue } = highlight;
   if ((!R.isNil(highlightValue) && cellValueEquals(highlightValue, cell)) || selected) {
     return 'selected';
@@ -30,7 +31,7 @@ const highlightLevel = (row, column, box, cell, selected, highlight) => {
   if (R.includes(row, highlightRows) || R.includes(column, highlightColumns) || R.includes(box, highlightBoxes)) {
     return 'peer';
   }
-  if (cellHasMark(highlightValue, cell)) {
+  if (!R.isNil(highlightValue) && cellHasMark(highlightValue, cell)) {
     return 'related';
   }
   return undefined;
@@ -44,6 +45,14 @@ const Board = ({
   onMouseDown,
   onMouseUp,
   onMouseOver,
+}: {
+  game: BoardModel;
+  selectedCells: number[];
+  highlight: Highlight;
+  errorCells: number[];
+  onMouseDown: (cell: number) => void;
+  onMouseUp: (cell: number) => void;
+  onMouseOver: (cell: number) => void;
 }) => {
   const { borderPropsFor } = useBorder();
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Sudoku *helper* (not a solver or generator), served at soduko.me (deployed by GitHub Actions; see CI and deployment below). Vite with React 19, MUI 9 (`@mui/material`, Emotion engine), styled-components 6, and Ramda 0.32. Plain JavaScript, no TypeScript.
+Sudoku *helper* (not a solver or generator), served at soduko.me (deployed by GitHub Actions; see CI and deployment below). Vite with React 19, MUI 9 (`@mui/material`, Emotion engine), styled-components 6, and Ramda 0.32. TypeScript with `strict: true`; `tsc` only type-checks, and Vite strips the types when it builds.
 
 ## Commands
 
@@ -15,7 +15,7 @@ Use npm (`package-lock.json`); Node version is pinned in `.nvmrc`.
 - `npm run preview` — serve the production build on :3000
 - `npm test` — Vitest (watch mode in a terminal; runs once when `CI` is set)
 - `npx vitest run` — unit tests once
-- `npx vitest run src/hooks/__tests__/board.test.js` — single unit test file
+- `npx vitest run src/hooks/__tests__/board.test.ts` — single unit test file
 - `npx vitest run -t "name of test"` — unit tests matching a name
 - `npm run lint` — ESLint 9 flat config (`eslint.config.ts`, loaded through `jiti`) with `typescript-eslint`, tuned to match the old CRA `react-app` rules. Stays on ESLint 9 until `eslint-plugin-react` supports ESLint 10
 - `npm run typecheck` — `tsc -b` over `tsconfig.json`, which references one project per environment: `tsconfig.app.json` (`src/`), `tsconfig.e2e.json` (`e2e/`), `tsconfig.node.json` (the config files). Emits nothing; build info goes to `node_modules/.tmp/`
@@ -23,12 +23,12 @@ Use npm (`package-lock.json`); Node version is pinned in `.nvmrc`.
 - `npx playwright test e2e/board-editing.spec.js` — single e2e spec; add `-g "test name"` to filter
 - `npx playwright test --update-snapshots` — regenerate visual baselines. Only for an intended visual change or a confirmed environment-only diff (font/OS update); review the new PNGs and say why in the commit.
 
-Source files containing JSX use `.jsx`; plain JS stays `.js`. `package.json` sets `"type": "module"`, so every file uses `import`/`export`. The configs are TypeScript: `vite.config.ts` (Vite and Vitest), `playwright.config.ts`, `eslint.config.ts`.
+Source files containing JSX use `.tsx`; the rest use `.ts`. `package.json` sets `"type": "module"`, so every file uses `import`/`export`. The configs are TypeScript: `vite.config.ts` (Vite and Vitest), `playwright.config.ts`, `eslint.config.ts`.
 
 ## Tests
 
-- **Unit** (`src/**/__tests__/`): pure `src/util/` functions, the exported `boardReducer`/`selectionReducer`, and `useGame`/`useHighlight` (plain functions, called directly). They use Vitest globals (`describe`/`it`/`expect`); none need a DOM, so Vitest runs in the `node` environment.
-- **E2E** (`e2e/*.spec.js`): one spec per capability in `openspec/specs/`, plus `visual.spec.js` (screenshots in `e2e/visual.spec.js-snapshots/`, Linux/Chromium-specific). Screenshots compare with a per-pixel `threshold` of 0.05 (`playwright.config.js`); Playwright's default 0.2 can't tell the peer (`#ddf`) and related (`#ffff44`) backgrounds from white. These are the regression gate for dependency upgrades and must not depend on React/MUI internals.
+- **Unit** (`src/**/__tests__/`): pure `src/util/` functions, the exported `boardReducer`/`selectionReducer`, and `useGame`/`useHighlight` (plain functions, called directly). They use Vitest globals (`describe`/`it`/`expect`); none need a DOM, so Vitest runs in the `node` environment. Tests are type-checked like the app, so test data must be valid cells and actions.
+- **E2E** (`e2e/*.spec.js`): one spec per capability in `openspec/specs/`, plus `visual.spec.js` (screenshots in `e2e/visual.spec.js-snapshots/`, Linux/Chromium-specific). Screenshots compare with a per-pixel `threshold` of 0.05 (`playwright.config.ts`); Playwright's default 0.2 can't tell the peer (`#ddf`) and related (`#ffff44`) backgrounds from white. These are the regression gate for dependency upgrades and must not depend on React/MUI internals.
 - DOM hooks for tests: `data-testid="board"`, `data-cell="<index>"` on each cell, and `data-testid` `help`/`undo`/`redo` on the icon buttons. Keep them when refactoring components.
 - `e2e/helpers.js` seeds a game by writing the saved-game format to `localStorage` before load (`open(page, puzzle, { values, marks, history, future })`) and reads cell value/marks/colors from the DOM. Assert highlight state through computed colors.
 - `e2e/fixtures/saved-game-v0.2.2.json` is a real v0.2.2 save; never regenerate it. `e2e/capture-fixture.js` exists only to capture fixtures for future formats.
@@ -70,12 +70,14 @@ Source files containing JSX use `.jsx`; plain JS stays `.js`. `package.json` set
 | trigger box | `box` in `useAutoSet`'s `start` |
 | box single | `findBoxSingles` |
 | bulk set | `nextBulkSet`, `setCellValues`, `'setMany'`, `Placement` |
-| cascade | the `step` loop in `hooks/auto-set.js` |
+| cascade | the `step` loop in `hooks/auto-set.ts` |
 | selection | `selectedCells`, `SelectionState`, `SelectionAction` |
 | game | `{ board, history, future }`, `Game`, `BoardAction` |
 | paused | `isPaused` (computed, never saved) |
 
 ## Architecture
+
+**Types.** `src/types.ts` holds the domain types (`Cell`, `Board`, `Game`, `BoardAction`, `SelectionState`, …) that the utils, hooks, and components share. `isGivenCell`, `isPlayerCell`, `isPlayerCellWithValue`, and `isPlayerCellWithMarks` are type guards, so callers narrow `value` without casts. Where `@types/ramda` can't infer a point-free helper, the helper is a plain typed function that still uses Ramda inside. An `as` cast needs a comment saying why.
 
 **Board model.** A board is a flat array of 81 cells, indexed row-major (`row * 9 + column`). `src/util/board.ts` provides `rowFromCount`/`columnFromCount`/`boxFromCount` to derive position from an index. A cell is `{ type, value }`:
 - `type: 'given'` — a given cell, populated from the puzzle; `value` is a number; immutable.
@@ -87,24 +89,24 @@ Saves from before v0.4.0 used `'puzzle'`/`'user'`; `migrateSavedGame` (`src/util
 
 **Puzzle input.** `src/util/decoder.ts` turns an 81-char string (`.` or `0` for blanks, whitespace ignored) into an array of numbers and `'.'`, which `makeBoard` converts into a board of given and player cells. Stock puzzles are strings in `src/puzzles/top95.ts`.
 
-**State lives in hooks (`src/hooks/`), wired together in `App.jsx`:**
-- `board.js` — `useReducer` holding `{ board, history, future }` for undo/redo (history/future are stacks of whole boards). Persisted to `localStorage` under key `soduko` via `local-storage.js`, so changes to the state shape affect saved games: convert old saves in `migrateSavedGame`. Exports action-creator helpers (`setCellValue(dispatch, …)`, `undo(dispatch)`, etc.) rather than raw dispatches.
-- `selection.js` — mouse down/drag/up selection of cell indices; clicking the single selected cell again deselects.
-- `game.js` — derives `isSolved` and `errorCells` (conflicts) from the board each render.
-- `highlight.js` — derives which rows/columns/boxes/value to highlight from the selection.
-- `confirmation.js` — generic confirm-before-action dialog state.
-- `window-event.js` — `useWindowEvent(type, handler)`: one `window` listener per event type, latest handler read from a ref. Drives the keyboard input.
-- `logging-reducer.js` — debug wrapper for reducers (not used by default).
+**State lives in hooks (`src/hooks/`), wired together in `App.tsx`:**
+- `board.ts` — `useReducer` holding `{ board, history, future }` for undo/redo (history/future are stacks of whole boards). Persisted to `localStorage` under key `soduko` via `local-storage.ts` (`useLocalStorage<T>`), so changes to the state shape affect saved games: convert old saves in `migrateSavedGame`. Exports action-creator helpers (`setCellValue(dispatch, …)`, `undo(dispatch)`, etc.) rather than raw dispatches.
+- `selection.ts` — mouse down/drag/up selection of cell indices; clicking the single selected cell again deselects.
+- `game.ts` — derives `isSolved` and `errorCells` (conflicts) from the board each render.
+- `highlight.ts` — derives which rows/columns/boxes/value to highlight from the selection.
+- `confirmation.ts` — generic confirm-before-action dialog state.
+- `window-event.ts` — `useWindowEvent(type, handler)`, typed by the event name (`keyof WindowEventMap`): one `window` listener per event type, latest handler read from a ref. Drives the keyboard input.
+- `logging-reducer.ts` — debug wrapper for reducers (not used by default).
 
-**Input semantics** (in `App.jsx`'s `keydown` handler, via `useWindowEvent`): a digit with one selected cell sets its value; with multiple cells selected (or while still dragging) it toggles that pencil mark across them. Shift plus a digit (matched by `event.code`, so any layout works) toggles that struck mark across the selected cells, however many. With nothing selected, a digit highlights that digit as if a cell holding it were selected (`highlightDigit` in the selection state); the same digit again, Escape, or a press on a cell clears it. Escape clears the selection.
+**Input semantics** (in `App.tsx`'s `keydown` handler, via `useWindowEvent`): a digit with one selected cell sets its value; with multiple cells selected (or while still dragging) it toggles that pencil mark across them. Shift plus a digit (matched by `event.code`, so any layout works) toggles that struck mark across the selected cells, however many. With nothing selected, a digit highlights that digit as if a cell holding it were selected (`highlightDigit` in the selection state); the same digit again, Escape, or a press on a cell clears it. Escape clears the selection.
 
-**Rendering:** `Board` → `Cell`, which delegates to `MarkedCell` for pencil marks; `hooks/border.js` computes the thicker box borders. `MiniPuzzle` is the read-only puzzle preview in `NewGameDialog`. Board colors and styling tokens come from `src/theme.js` via styled-components' `ThemeProvider`; layout and dialogs use MUI.
+**Rendering:** `Board` → `Cell`, which delegates to `MarkedCell` for pencil marks; `hooks/border.ts` computes the thicker box borders. `MiniPuzzle` is the read-only puzzle preview in `NewGameDialog`. Board colors and styling tokens come from `src/theme.ts` via styled-components' `ThemeProvider`; `src/styled.d.ts` gives `DefaultTheme` the type of that theme, so a misspelled color in a styled template fails `npm run typecheck`; layout and dialogs use MUI.
 
-**Styling layers.** Two engines coexist: MUI renders with Emotion, and the app's own styles (including overrides of MUI `Typography` in `Header`, `Cell`, `MarkedCell`) use styled-components. `src/index.jsx` wraps the app in `StyledEngineProvider injectFirst`, which injects Emotion's styles first so styled-components rules win; removing it breaks the board's fonts and colors. Pass custom props to styled DOM elements only through the existing prop-stripping wrappers (or `$`-prefixed transient props) — styled-components 6 forwards unknown props to the DOM.
+**Styling layers.** Two engines coexist: MUI renders with Emotion, and the app's own styles (including overrides of MUI `Typography` in `Header`, `Cell`, `MarkedCell`) use styled-components. `src/index.tsx` wraps the app in `StyledEngineProvider injectFirst`, which injects Emotion's styles first so styled-components rules win; removing it breaks the board's fonts and colors. Pass custom props to styled DOM elements as `$`-prefixed transient props (as `Cell` and `MarkedCell` do) or through a prop-stripping wrapper (as `MiniPuzzle` does) — styled-components 6 forwards unknown props to the DOM.
 
-**MUI theme (`src/mui-theme.js`).** The app was designed on Material-UI v4, and the visual baselines lock that look in. The theme restores v4 defaults that later MUI versions changed: indigo/pink palette, `inherit`-colored buttons, `standard` text fields, pink tab indicator with inherited tab text, `hover`-only link underline, v4 tab sizing (160px min width from `sm` up — it sets the New Game dialog's width), and v4 dialog spacing (`DialogContent` padding, 12px below each `DialogContentText`). Don't remove an override without checking the visual suite.
+**MUI theme (`src/mui-theme.ts`).** The app was designed on Material-UI v4, and the visual baselines lock that look in. The theme restores v4 defaults that later MUI versions changed: indigo/pink palette, `inherit`-colored buttons, `standard` text fields, pink tab indicator with inherited tab text, `hover`-only link underline, v4 tab sizing (160px min width from `sm` up — it sets the New Game dialog's width), and v4 dialog spacing (`DialogContent` padding, 12px below each `DialogContentText`). Don't remove an override without checking the visual suite.
 
-**Layout.** `App.jsx` centers a `Stack` whose children stretch to the board's width (so the subtitle right-aligns to the board); `Header` is a fragment, so it's wrapped in a `div` to stay one Stack item. The control row is a `Grid` with three `size={4}` columns.
+**Layout.** `App.tsx` centers a `Stack` whose children stretch to the board's width (so the subtitle right-aligns to the board); `Header` is a fragment, so it's wrapped in a `div` to stay one Stack item. The control row is a `Grid` with three `size={4}` columns.
 
 ## Conventions
 

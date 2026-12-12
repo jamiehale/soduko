@@ -1,16 +1,17 @@
 import * as R from 'ramda';
 import { selectionReducer, selectedCellsOf, initialSelectionState } from '../selection';
+import type { SelectionAction, SelectionState } from '../../types';
 
-const apply = (state, ...actions) => R.reduce(selectionReducer, state, actions);
+const apply = (state: SelectionState, ...actions: SelectionAction[]) => R.reduce(selectionReducer, state, actions);
 
-const mouseDown = (cell) => ({ type: 'mouseDown', payload: { cell } });
-const mouseUp = (cell) => ({ type: 'mouseUp', payload: { cell } });
-const mouseOver = (cell) => ({ type: 'mouseOver', payload: { cell } });
-const click = (cell) => [mouseDown(cell), mouseUp(cell)];
-const clearSelection = { type: 'clearSelection' };
-const highlightDigit = (digit) => ({ type: 'highlightDigit', payload: { digit } });
-const clearHighlightDigit = { type: 'clearHighlightDigit' };
-const markDigit = (digit) => ({ type: 'markDigit', payload: { digit } });
+const mouseDown = (cell: number): SelectionAction => ({ type: 'mouseDown', payload: { cell } });
+const mouseUp = (cell: number): SelectionAction => ({ type: 'mouseUp', payload: { cell } });
+const mouseOver = (cell: number): SelectionAction => ({ type: 'mouseOver', payload: { cell } });
+const click = (cell: number) => [mouseDown(cell), mouseUp(cell)];
+const clearSelection: SelectionAction = { type: 'clearSelection' };
+const highlightDigit = (digit: number): SelectionAction => ({ type: 'highlightDigit', payload: { digit } });
+const clearHighlightDigit: SelectionAction = { type: 'clearHighlightDigit' };
+const markDigit = (digit: number): SelectionAction => ({ type: 'markDigit', payload: { digit } });
 
 describe('click', () => {
   it('selects a single cell', () => {

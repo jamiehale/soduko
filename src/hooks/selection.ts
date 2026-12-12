@@ -1,7 +1,9 @@
 import { useReducer } from 'react';
+import type { Dispatch } from 'react';
 import * as R from 'ramda';
+import type { SelectionAction, SelectionState } from '../types';
 
-export const selectionReducer = (state, action) => {
+export const selectionReducer = (state: SelectionState, action: SelectionAction): SelectionState => {
   switch (action.type) {
     case 'mouseDown': {
       const { cell } = action.payload;
@@ -15,7 +17,7 @@ export const selectionReducer = (state, action) => {
     case 'mouseUp': {
       const { cell } = action.payload;
       const draggedCells = R.uniq(R.append(cell, state.draggedCells));
-      const isDeselect = R.length(state.previouslySelectedCells) === 1 && R.equals(state.previouslySelectedCells, draggedCells);
+      const isDeselect = R.length(state.previouslySelectedCells ?? []) === 1 && R.equals(state.previouslySelectedCells, draggedCells);
       return {
         ...R.pick(['highlightDigit'], state),
         selectedCells: isDeselect ? [] : draggedCells,
@@ -65,9 +67,9 @@ export const selectionReducer = (state, action) => {
   }
 };
 
-export const initialSelectionState = { selectedCells: [], draggedCells: [] };
+export const initialSelectionState: SelectionState = { selectedCells: [], draggedCells: [] };
 
-export const selectedCellsOf = (state) => (R.isEmpty(state.selectedCells) ? state.draggedCells : state.selectedCells);
+export const selectedCellsOf = (state: SelectionState) => (R.isEmpty(state.selectedCells) ? state.draggedCells : state.selectedCells);
 
 const useSelection = () => {
   const [state, dispatch] = useReducer(selectionReducer, initialSelectionState);
@@ -80,31 +82,31 @@ const useSelection = () => {
   };
 };
 
-export const mouseDown = (dispatch, cell) => {
+export const mouseDown = (dispatch: Dispatch<SelectionAction>, cell: number) => {
   dispatch({ type: 'mouseDown', payload: { cell } });
 };
 
-export const mouseUp = (dispatch, cell) => {
+export const mouseUp = (dispatch: Dispatch<SelectionAction>, cell: number) => {
   dispatch({ type: 'mouseUp', payload: { cell } });
 };
 
-export const mouseOver = (dispatch, cell) => {
+export const mouseOver = (dispatch: Dispatch<SelectionAction>, cell: number) => {
   dispatch({ type: 'mouseOver', payload: { cell } });
 };
 
-export const clearSelection = (dispatch) => {
+export const clearSelection = (dispatch: Dispatch<SelectionAction>) => {
   dispatch({ type: 'clearSelection' });
 };
 
-export const highlightDigit = (dispatch, digit) => {
+export const highlightDigit = (dispatch: Dispatch<SelectionAction>, digit: number) => {
   dispatch({ type: 'highlightDigit', payload: { digit } });
 };
 
-export const markDigit = (dispatch, digit) => {
+export const markDigit = (dispatch: Dispatch<SelectionAction>, digit: number) => {
   dispatch({ type: 'markDigit', payload: { digit } });
 };
 
-export const clearHighlightDigit = (dispatch) => {
+export const clearHighlightDigit = (dispatch: Dispatch<SelectionAction>) => {
   dispatch({ type: 'clearHighlightDigit' });
 };
 

@@ -2,24 +2,25 @@ import * as R from 'ramda';
 import { boardReducer } from '../board';
 import { makeBoard } from '../../util/board';
 import { decode } from '../../util/decoder';
+import type { BoardAction, Game, Placement } from '../../types';
 
 const puzzle = '.8..4....3......1........2...5...4.69..1..8..2...........3.9....6....5.....2.....';
 
-const initialState = () => ({
+const initialState = (): Game => ({
   board: makeBoard(decode(puzzle)),
   history: [],
   future: [],
 });
 
-const apply = (state, ...actions) => R.reduce(boardReducer, state, actions);
+const apply = (state: Game, ...actions: BoardAction[]) => R.reduce(boardReducer, state, actions);
 
-const set = (cellIndex, value) => ({ type: 'set', payload: { cellIndex, value } });
-const toggleMark = (cells, mark) => ({ type: 'toggleMark', payload: { cells, mark } });
-const toggleStrike = (cells, mark) => ({ type: 'toggleStrike', payload: { cells, mark } });
-const setMany = (placements) => ({ type: 'setMany', payload: { placements } });
-const fillMarks = { type: 'fillMarks' };
-const undo = { type: 'undo' };
-const redo = { type: 'redo' };
+const set = (cellIndex: number, value: number): BoardAction => ({ type: 'set', payload: { cellIndex, value } });
+const toggleMark = (cells: number[], mark: number): BoardAction => ({ type: 'toggleMark', payload: { cells, mark } });
+const toggleStrike = (cells: number[], mark: number): BoardAction => ({ type: 'toggleStrike', payload: { cells, mark } });
+const setMany = (placements: Placement[]): BoardAction => ({ type: 'setMany', payload: { placements } });
+const fillMarks: BoardAction = { type: 'fillMarks' };
+const undo: BoardAction = { type: 'undo' };
+const redo: BoardAction = { type: 'redo' };
 
 describe('newGame', () => {
   it('builds a fresh board and clears history', () => {
@@ -192,7 +193,8 @@ describe('redo', () => {
 describe('unknown action', () => {
   it('returns the same state', () => {
     const state = initialState();
-    expect(boardReducer(state, { type: 'nope' })).toBe(state);
+    // Not a BoardAction on purpose: the reducer must ignore actions it doesn't know
+    expect(boardReducer(state, { type: 'nope' } as unknown as BoardAction)).toBe(state);
   });
 });
 

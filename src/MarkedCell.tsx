@@ -21,7 +21,7 @@ const Container = styled.div`
 
 const Mark = styled(Typography).attrs({
   align: 'center',
-})`
+})<{ $struck?: boolean }>`
   ${({ $struck, theme }) => ($struck ? `
     color: ${theme.colors.strike.text};
     text-decoration: line-through ${theme.colors.strike.line} 2px;
@@ -31,7 +31,7 @@ const Mark = styled(Typography).attrs({
   `)}
 `;
 
-const markFor = (i, marks, strikes) => {
+const markFor = (i: number, marks: number[], strikes: number[]) => {
   if (R.includes(i, marks)) {
     return <Mark key={i}>{i}</Mark>;
   }
@@ -44,6 +44,9 @@ const markFor = (i, marks, strikes) => {
 const MarkedCell = ({
   marks,
   strikes,
+}: {
+  marks: number[];
+  strikes: number[];
 }) => {
   const items = R.map(i => markFor(i, marks, strikes), R.range(1, 10));
 

@@ -10,6 +10,12 @@ const ConfirmationDialog = ({
   cancelText = 'Cancel',
   onConfirm,
   onCancel,
+}: {
+  text?: string;
+  confirmText?: string;
+  cancelText?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
 }) => (
   <Dialog
     open

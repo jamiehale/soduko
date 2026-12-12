@@ -17,7 +17,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/**/*.{js,jsx,ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}'],
     ...react.configs.flat.recommended,
     ...react.configs.flat['jsx-runtime'],
     plugins: {
@@ -43,7 +43,7 @@ export default defineConfig([
   },
   reactHooks.configs.flat.recommended,
   {
-    files: ['src/**/*.test.{js,jsx,ts,tsx}'],
+    files: ['src/**/*.test.{ts,tsx}'],
     languageOptions: {
       globals: globals.vitest,
     },

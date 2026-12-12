@@ -2,20 +2,21 @@ import * as R from 'ramda';
 import useGame from '../game';
 import { makeBoard } from '../../util/board';
 import { makeCell } from '../../util/cell';
+import type { Board, Cell } from '../../types';
 
 // A valid completed grid: row r is the digits 1-9 shifted by 3r + floor(r / 3)
 const solution = R.map(
-  (i) => ((Math.floor(i / 9) * 3 + Math.floor(Math.floor(i / 9) / 3) + (i % 9)) % 9) + 1,
+  (i: number) => ((Math.floor(i / 9) * 3 + Math.floor(Math.floor(i / 9) / 3) + (i % 9)) % 9) + 1,
   R.range(0, 81),
 );
 
 const emptyBoard = makeBoard(R.repeat('.', 81));
 
-const withGiven = (index, value) => R.update(index, makeCell('given', value));
-const withValue = (index, value) => R.update(index, makeCell('player', value));
-const withMarks = (index, marks) => R.update(index, makeCell('player', marks));
+const withGiven = (index: number, value: number) => (board: Board) => R.update<Cell>(index, makeCell('given', value), board);
+const withValue = (index: number, value: number) => (board: Board) => R.update<Cell>(index, makeCell('player', value), board);
+const withMarks = (index: number, marks: number[]) => (board: Board) => R.update<Cell>(index, makeCell('player', marks), board);
 
-const sorted = R.sort(R.comparator(R.lt));
+const sorted = (values: number[]) => R.sort(R.comparator(R.lt), values);
 
 describe('errorCells', () => {
   it('is empty for an empty board', () => {

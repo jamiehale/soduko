@@ -14,7 +14,7 @@ export type PuzzleEntry = number | '.';
 
 export type BoardAction =
   | { type: 'newGame'; payload: { puzzle: PuzzleEntry[] } }
-  | { type: 'reset'; payload: { board: Board } }
+  | { type: 'reset' }
   | { type: 'toggleMark'; payload: { cells: number[]; mark: number } }
   | { type: 'toggleStrike'; payload: { cells: number[]; mark: number } }
   | { type: 'set'; payload: { cellIndex: number; value: number } }

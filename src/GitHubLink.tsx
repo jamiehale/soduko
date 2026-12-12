@@ -1,3 +1,4 @@
+import type { ComponentPropsWithoutRef } from 'react';
 import styled from 'styled-components';
 
 // This code was adapted (read: stolen) from Tim Holman (https://tholman.com/github-corners/). I made it ugly.
@@ -46,7 +47,7 @@ const Link = styled.a`
   }
 `;
 
-const GitHubLink = (props) => (
+const GitHubLink = (props: ComponentPropsWithoutRef<'a'>) => (
   <Link
     {...props}
     aria-label="View source on GitHub"

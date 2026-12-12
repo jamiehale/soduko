@@ -1,7 +1,7 @@
-import { useReducer, useCallback } from 'react';
+import { useReducer, useCallback, type Reducer } from 'react';
 
-const useLoggingReducer = (reducer, initialState, label = 'loggingReducer', log = true) => {
-  const loggingReducer = useCallback((state, action) => {
+const useLoggingReducer = <S, A>(reducer: Reducer<S, A>, initialState: S, label = 'loggingReducer', log = true) => {
+  const loggingReducer = useCallback((state: S, action: A) => {
     if (log) {
       console.group(label);
       console.log('BEFORE', state);
@@ -19,7 +19,7 @@ const useLoggingReducer = (reducer, initialState, label = 'loggingReducer', log 
   return [
     state,
     dispatch,
-  ];
+  ] as const;
 };
 
 export default useLoggingReducer;

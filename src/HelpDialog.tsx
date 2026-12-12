@@ -9,6 +9,8 @@ import { version } from '../package.json';
 
 const HelpDialog = ({
   onClose,
+}: {
+  onClose: () => void;
 }) => (
   <Dialog
     open

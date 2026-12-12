@@ -51,7 +51,7 @@ const App = () => {
     handleCancel: handleCancelReset,
   } = useConfirmation(handleReset);
 
-  const handleNewGame = useCallback((puzzle) => {
+  const handleNewGame = useCallback((puzzle: string) => {
     cancelAutoSet();
     newGame(boardDispatch, decode(puzzle));
     clearHighlightDigit(selectionDispatch);
@@ -61,19 +61,19 @@ const App = () => {
 
   const isPaused = showNewGame || showReset || showHelp;
 
-  const handleMouseDown = cell => {
+  const handleMouseDown = (cell: number) => {
     mouseDown(selectionDispatch, cell);
   };
 
-  const handleMouseUp = cell => {
+  const handleMouseUp = (cell: number) => {
     mouseUp(selectionDispatch, cell);
   };
 
-  const handleMouseOver = cell => {
+  const handleMouseOver = (cell: number) => {
     mouseOver(selectionDispatch, cell);
   };
 
-  const handleKeyDown = useCallback((event) => {
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
     if (isPaused) {
       return;
     }
@@ -93,7 +93,7 @@ const App = () => {
         toggleCellMark(boardDispatch, selectedCells, value);
         markDigit(selectionDispatch, value);
       } else if (R.length(selectedCells) === 1) {
-        const cellIndex = R.head(selectedCells);
+        const cellIndex = selectedCells[0];
         if (isGivenCell(board[cellIndex])) {
           return;
         }
@@ -165,7 +165,7 @@ const App = () => {
                 )}
               </Grid>
               <Grid size={4}>
-                <IconButton data-testid="help" onClick={R.thunkify(setShowHelp)(true)}><HelpIcon /></IconButton>
+                <IconButton data-testid="help" onClick={() => setShowHelp(true)}><HelpIcon /></IconButton>
                 <IconButton data-testid="undo" onClick={handleUndo} disabled={!canUndo}><UndoIcon /></IconButton>
                 <IconButton data-testid="redo" onClick={handleRedo} disabled={!canRedo}><RedoIcon /></IconButton>
               </Grid>
@@ -189,7 +189,7 @@ const App = () => {
       )}
       {showHelp && (
         <HelpDialog
-          onClose={R.thunkify(setShowHelp)(false)}
+          onClose={() => setShowHelp(false)}
         />
       )}
     </ThemeProvider>

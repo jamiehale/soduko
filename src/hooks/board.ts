@@ -1,7 +1,7 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, type Dispatch } from 'react';
 import * as R from 'ramda';
 import useLocalStorage from './local-storage';
-import { migrateSavedGame } from '../util/saved-game';
+import { migrateSavedGame, type LegacySavedGame } from '../util/saved-game';
 import { isGivenCell } from '../util/cell';
 import {
   makeBoard,
@@ -12,8 +12,9 @@ import {
   boardWithSetValues,
   boardWithFilledMarks,
 } from '../util/board';
+import type { BoardAction, Game, Placement, PuzzleEntry } from '../types';
 
-export const boardReducer = (state, action) => {
+export const boardReducer = (state: Game, action: BoardAction): Game => {
   switch (action.type) {
     case 'newGame': {
       const { puzzle } = action.payload;
@@ -107,7 +108,7 @@ export const boardReducer = (state, action) => {
         return state;
       }
       return {
-        board: R.head(state.history),
+        board: state.history[0],
         history: R.tail(state.history),
         future: R.prepend(
           state.board,
@@ -120,7 +121,7 @@ export const boardReducer = (state, action) => {
         return state;
       }
       return {
-        board: R.head(state.future),
+        board: state.future[0],
         history: R.prepend(
           state.board,
           state.history,
@@ -135,7 +136,7 @@ export const boardReducer = (state, action) => {
 };
 
 const useBoard = () => {
-  const [storedState, setStoredState] = useLocalStorage('soduko', null);
+  const [storedState, setStoredState] = useLocalStorage<LegacySavedGame | null>('soduko', null);
 
   const [state, dispatch] = useReducer(
     boardReducer,
@@ -143,7 +144,6 @@ const useBoard = () => {
       board: makeBoard(R.repeat('.', 81)),
       history: [],
       future: [],
-      index: -1,
     },
   );
 
@@ -162,39 +162,39 @@ const useBoard = () => {
   };
 };
 
-export const newGame = (dispatch, puzzle) => {
+export const newGame = (dispatch: Dispatch<BoardAction>, puzzle: PuzzleEntry[]) => {
   dispatch({ type: 'newGame', payload: { puzzle } });
 };
 
-export const reset = (dispatch, board) => {
-  dispatch({ type: 'reset', payload: { board } });
+export const reset = (dispatch: Dispatch<BoardAction>) => {
+  dispatch({ type: 'reset' });
 };
 
-export const toggleCellMark = (dispatch, cells, mark) => {
+export const toggleCellMark = (dispatch: Dispatch<BoardAction>, cells: number[], mark: number) => {
   dispatch({ type: 'toggleMark', payload: { cells, mark } });
 };
 
-export const toggleCellStrike = (dispatch, cells, mark) => {
+export const toggleCellStrike = (dispatch: Dispatch<BoardAction>, cells: number[], mark: number) => {
   dispatch({ type: 'toggleStrike', payload: { cells, mark } });
 };
 
-export const setCellValue = (dispatch, cellIndex, value) => {
+export const setCellValue = (dispatch: Dispatch<BoardAction>, cellIndex: number, value: number) => {
   dispatch({ type: 'set', payload: { cellIndex, value } });
 };
 
-export const setCellValues = (dispatch, placements) => {
+export const setCellValues = (dispatch: Dispatch<BoardAction>, placements: Placement[]) => {
   dispatch({ type: 'setMany', payload: { placements } });
 };
 
-export const fillCellMarks = (dispatch) => {
+export const fillCellMarks = (dispatch: Dispatch<BoardAction>) => {
   dispatch({ type: 'fillMarks' });
 };
 
-export const undo = (dispatch) => {
+export const undo = (dispatch: Dispatch<BoardAction>) => {
   dispatch({ type: 'undo' });
 };
 
-export const redo = (dispatch) => {
+export const redo = (dispatch: Dispatch<BoardAction>) => {
   dispatch({ type: 'redo' });
 };
 

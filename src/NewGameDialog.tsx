@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ChangeEvent, type ComponentPropsWithoutRef, type SyntheticEvent } from 'react';
 import * as R from 'ramda';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -19,6 +19,9 @@ const TabPanel = ({
   value,
   index,
   ...props
+}: ComponentPropsWithoutRef<'div'> & {
+  value: number;
+  index: number;
 }) => (
   <div
     role="tabpanel"
@@ -38,6 +41,9 @@ const TabPanel = ({
 const NewGameDialog = ({
   onNewGame,
   onCancel,
+}: {
+  onNewGame: (puzzle: string) => void;
+  onCancel: () => void;
 }) => {
   const [tab, setTab] = useState(0);
   const [customPuzzle, setCustomPuzzle] = useState('');
@@ -51,21 +57,21 @@ const NewGameDialog = ({
     }
   }, [tab, onNewGame, customPuzzle, stockPuzzle]);
 
-  const handleChangeTab = useCallback((e, newValue) => {
+  const handleChangeTab = useCallback((e: SyntheticEvent, newValue: number) => {
     setTab(newValue);
   }, [setTab]);
   
-  const handleChangePuzzle = useCallback((e) => {
+  const handleChangePuzzle = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     setCustomPuzzle(R.replace(/[^0-9.]/g, '', e.target.value));
   }, [setCustomPuzzle]);
 
-  const handleChangeStockPuzzle = useCallback((e) => {
+  const handleChangeStockPuzzle = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     setStockPuzzle(e.target.value);
   }, [setStockPuzzle]);
 
   const isValid = (tab === 0 && !R.isEmpty(stockPuzzle)) || (tab === 1 && R.length(customPuzzle) === 81);
 
-  const stockPuzzleOptions = R.addIndex(R.map)(
+  const stockPuzzleOptions = stockPuzzles.map(
     (stockPuzzle, i) => (
       <MenuItem
         key={i + 1}
@@ -79,7 +85,6 @@ const NewGameDialog = ({
         </Stack>
       </MenuItem>
     ),
-    stockPuzzles,
   );
 
   return (

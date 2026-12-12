@@ -1,9 +1,9 @@
+import type { ComponentPropsWithoutRef } from 'react';
 import styled from 'styled-components';
-import * as R from 'ramda';
 import { decode } from './util/decoder';
-import useBorder from './hooks/border';
+import useBorder, { type BorderProps } from './hooks/border';
 
-const Cell = styled(({ borderLeft, borderRight, borderTop, borderBottom, ...props }) => <div {...props} />)`
+const Cell = styled(({ borderLeft, borderRight, borderTop, borderBottom, ...props }: BorderProps & ComponentPropsWithoutRef<'div'>) => <div {...props} />)`
   border-left: ${({ borderLeft }) => (borderLeft ? '1px solid black' : '1px solid lightgrey')};
   border-right: ${({ borderRight }) => (borderRight ? '1px solid black' : '1px solid lightgrey')};
   border-top: ${({ borderTop }) => (borderTop ? '1px solid black' : '1px solid lightgrey')};
@@ -22,22 +22,21 @@ const Container = styled.div`
 
 const MiniPuzzle = ({
   puzzle,
+}: {
+  puzzle: string;
 }) => {
   const { borderPropsFor } = useBorder();
 
   return (
     <Container>
-      {R.addIndex(R.map)(
-        (value, i) => (
-          <Cell
-            key={i}
-            {...borderPropsFor(i)}
-          >
-            {value === '.' ? '' : value}
-          </Cell>
-        ),
-        decode(puzzle),
-      )}
+      {decode(puzzle).map((value, i) => (
+        <Cell
+          key={i}
+          {...borderPropsFor(i)}
+        >
+          {value === '.' ? '' : value}
+        </Cell>
+      ))}
     </Container>
   );
 };

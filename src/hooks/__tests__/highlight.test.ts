@@ -2,17 +2,17 @@ import * as R from 'ramda';
 import useHighlight from '../highlight';
 import { makeBoard } from '../../util/board';
 import { makeCell } from '../../util/cell';
+import type { Board, Cell } from '../../types';
 
 const board = R.compose(
-  R.update(0, makeCell('given', 7)),
-  R.update(1, makeCell('player', 3)),
-  R.update(2, makeCell('player', [7])),
+  (b: Board) => R.update<Cell>(0, makeCell('given', 7), b),
+  (b: Board) => R.update<Cell>(1, makeCell('player', 3), b),
+  (b: Board) => R.update<Cell>(2, makeCell('player', [7]), b),
 )(makeBoard(R.repeat('.', 81)));
 
-const withValues = values => R.reduce(
+const withValues = (values: Record<number, Cell>) => Object.entries(values).reduce(
   (b, [i, cell]) => R.update(Number(i), cell, b),
   makeBoard(R.repeat('.', 81)),
-  R.toPairs(values),
 );
 
 describe('useHighlight', () => {
