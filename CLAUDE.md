@@ -21,7 +21,7 @@ Use npm (`package-lock.json`); Node version is pinned in `.nvmrc`.
 - `npm run typecheck` — `tsc -b` over `tsconfig.json`, which references one project per environment: `tsconfig.app.json` (`src/`), `tsconfig.e2e.json` (`e2e/`), `tsconfig.node.json` (the config files). Emits nothing; build info goes to `node_modules/.tmp/`
 - `npm run test:e2e` — Playwright behavior + visual suite (Chromium); starts the dev server itself or reuses one already on :3000
 - `npx playwright test e2e/board-editing.spec.ts` — single e2e spec; add `-g "test name"` to filter
-- `npx playwright test --update-snapshots` — regenerate visual baselines. Only for an intended visual change or a confirmed environment-only diff (font/OS update); review the new PNGs and say why in the commit.
+- `npx playwright test --update-snapshots=all` — regenerate visual baselines. Plain `--update-snapshots` rewrites only failing screenshots, and `maxDiffPixelRatio` (0.01) lets a small change such as one word pass, so it can keep a stale image. Only for an intended visual change or a confirmed environment-only diff (font/OS update); review the new PNGs and say why in the commit.
 
 Source files containing JSX use `.tsx`; the rest use `.ts`. `package.json` sets `"type": "module"`, so every file uses `import`/`export`. The configs are TypeScript: `vite.config.ts` (Vite and Vitest), `playwright.config.ts`, `eslint.config.ts`.
 
