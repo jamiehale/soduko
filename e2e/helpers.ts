@@ -3,9 +3,10 @@
 // they keep working across framework and styling-library upgrades.
 
 import type { Page } from '@playwright/test';
-import type { Board, Cell, Game } from '../src/types';
+import type { Board, Cell, Game, SavedTimer } from '../src/types';
 
 const STORAGE_KEY = 'soduko';
+const TIMER_KEY = 'soduko-timer';
 
 const COLORS = {
   white: 'rgb(255, 255, 255)',
@@ -42,6 +43,7 @@ type BoardSnapshot = BoardOptions & { puzzle?: string };
 export type GameOptions = BoardOptions & {
   history?: BoardSnapshot[];
   future?: BoardSnapshot[];
+  timer?: SavedTimer;
 };
 
 // Builds a board in the saved-game format from an 81-character puzzle string
@@ -81,8 +83,22 @@ const seedRaw = async (page: Page, raw: string | null) => {
 
 const seed = (page: Page, state: Game) => seedRaw(page, JSON.stringify(state));
 
-// Seeds a game and opens the app
+// Writes a saved timer before the app loads, on the first page load only, like seedRaw
+const seedTimer = async (page: Page, timer: SavedTimer) => {
+  const args: [string, string] = [TIMER_KEY, JSON.stringify(timer)];
+  await page.addInitScript(([key, value]) => {
+    if (!window.sessionStorage.getItem('__seededTimer')) {
+      window.sessionStorage.setItem('__seededTimer', '1');
+      window.localStorage.setItem(key, value);
+    }
+  }, args);
+};
+
+// Seeds a game, and a saved timer if given, and opens the app
 const open = async (page: Page, puzzle = PUZZLE, options: GameOptions = {}) => {
+  if (options.timer) {
+    await seedTimer(page, options.timer);
+  }
   await seed(page, buildState(puzzle, options));
   await page.goto('/');
   await page.getByTestId('board').waitFor();

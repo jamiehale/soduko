@@ -428,6 +428,16 @@ test.describe('while the game is paused', () => {
     expect(await cellBackground(page, 40)).toBe(COLORS.selected);
   });
 
+  test('Escape while the player has paused keeps the selection', async ({ page }) => {
+    await open(page, EMPTY, options);
+    await click(page, 40);
+    await page.getByTestId('pause').click();
+    await page.keyboard.press('Escape');
+    await page.getByTestId('pause').click();
+    await settle(page);
+    expect(await cellBackground(page, 40)).toBe(COLORS.selected);
+  });
+
   test('keys work again after the dialog closes', async ({ page }) => {
     await open(page, EMPTY, options);
     await customPuzzleField(page);

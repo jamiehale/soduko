@@ -5,8 +5,9 @@ import {
   PUZZLE,
   SOLUTION,
   open,
+  cell,
+  center,
   cellState,
-  drag,
   click,
 } from './helpers';
 
@@ -18,14 +19,46 @@ const highlightOptions = {
   marks: { 2: [6, 8], 70: [1, 8], 72: [2, 3] },
 };
 
+const START = new Date('2026-01-01T09:00:00').getTime();
+
+// The clock stays paused so the timer reads 0:00. Each step runs it just long
+// enough for a frame and pending timeouts, well under the timer's 1-second tick.
+const pauseClock = async ({ page }: { page: Page }) => {
+  await page.clock.install({ time: START - 1000 });
+  await page.clock.pauseAt(START);
+};
+
+const step = (page: Page) => page.clock.runFor(50);
+
+const clickCell = async (page: Page, i: number) => {
+  await cell(page, i).click();
+  await step(page);
+};
+
+const dragCells = async (page: Page, cells: number[]) => {
+  const start = await center(page, cells[0]);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  for (const i of cells.slice(1)) {
+    const point = await center(page, i);
+    await page.mouse.move(point.x, point.y, { steps: 2 });
+  }
+  await page.mouse.up();
+  await step(page);
+};
+
+// An open dialog holds the timer, so the clock can run its transitions out
 const openDialog = async (page: Page, button: Locator) => {
   await button.click();
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
+  await page.clock.runFor(1000);
   return dialog;
 };
 
 test.describe('board screenshots', () => {
+  test.beforeEach(pauseClock);
+
   test('empty board', async ({ page }) => {
     await open(page, EMPTY);
     await expect(page).toHaveScreenshot('empty-board.png');
@@ -38,13 +71,13 @@ test.describe('board screenshots', () => {
 
   test('single selection with peer, value, and related highlighting', async ({ page }) => {
     await open(page, PUZZLE, highlightOptions);
-    await click(page, 1);
+    await clickCell(page, 1);
     await expect(page).toHaveScreenshot('single-selection.png');
   });
 
   test('multi-cell selection', async ({ page }) => {
     await open(page, PUZZLE, highlightOptions);
-    await drag(page, [18, 19, 20, 21]);
+    await dragCells(page, [18, 19, 20, 21]);
     await expect(page).toHaveScreenshot('multi-selection.png');
   });
 
@@ -66,13 +99,14 @@ test.describe('board screenshots', () => {
       ...highlightOptions,
       strikes: { 70: [5], 71: [4, 8], 72: [7] },
     });
-    await click(page, 1);
+    await clickCell(page, 1);
     await expect(page).toHaveScreenshot('struck-marks.png');
   });
 
   test('digit highlight', async ({ page }) => {
     await open(page, PUZZLE, highlightOptions);
     await page.keyboard.press('8');
+    await step(page);
     await expect(page).toHaveScreenshot('digit-highlight.png');
   });
 
@@ -87,9 +121,24 @@ test.describe('board screenshots', () => {
     await expect(page.getByText('Solved', { exact: true })).toBeVisible();
     await expect(page).toHaveScreenshot('solved.png');
   });
+
+  test('paused', async ({ page }) => {
+    await open(page, PUZZLE, { ...highlightOptions, timer: { elapsed: 250_000, stopped: false } });
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await expect(page).toHaveScreenshot('paused.png');
+  });
+
+  test('solved timer', async ({ page }) => {
+    const puzzle = `${SOLUTION.slice(0, 40)}.${SOLUTION.slice(41)}`;
+    await open(page, puzzle, { values: { 40: Number(SOLUTION[40]) }, timer: { elapsed: 581_000, stopped: true } });
+    await expect(page.getByTestId('pause')).toBeDisabled();
+    await expect(page).toHaveScreenshot('solved-timer.png');
+  });
 });
 
 test.describe('dialog screenshots', () => {
+  test.beforeEach(pauseClock);
+
   test('new game, stock tab', async ({ page }) => {
     await open(page, PUZZLE);
     await openDialog(page, page.getByRole('button', { name: 'New' }));
@@ -101,6 +150,7 @@ test.describe('dialog screenshots', () => {
     const dialog = await openDialog(page, page.getByRole('button', { name: 'New' }));
     await dialog.locator('[aria-haspopup="listbox"]').click();
     await page.getByRole('option').first().waitFor();
+    await page.clock.runFor(1000);
     // Keep the pointer off the list so no option shows a hover state
     await page.mouse.move(790, 890);
     await expect(page).toHaveScreenshot('new-game-stock-list.png');
@@ -111,6 +161,7 @@ test.describe('dialog screenshots', () => {
     const dialog = await openDialog(page, page.getByRole('button', { name: 'New' }));
     await dialog.getByRole('tab', { name: 'Custom' }).click();
     await dialog.getByRole('textbox').fill(PUZZLE);
+    await page.clock.runFor(1000);
     await expect(page).toHaveScreenshot('new-game-custom.png');
   });
 

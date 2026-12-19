@@ -968,6 +968,17 @@ test.describe('marks skip digits a peer holds', () => {
 });
 
 test.describe('while the game is paused', () => {
+  test('a digit does not set the selected cell while the player has paused', async ({ page }) => {
+    await open(page);
+    await click(page, 0);
+    await page.getByTestId('pause').click();
+    await page.keyboard.press('5');
+    await page.getByTestId('pause').click();
+    await settle(page);
+    expect(await cellValue(page, 0)).toBeNull();
+    await expect(undoButton(page)).toBeDisabled();
+  });
+
   test('a digit does not set the selected cell', async ({ page }) => {
     await open(page);
     await click(page, 0);

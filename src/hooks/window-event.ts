@@ -1,9 +1,15 @@
 import { useEffect, useRef } from 'react';
 
-// Listens for `type` events on window. The listener is registered once per
-// event type; the latest handler is read from a ref, so passing a new handler
-// on each render does not re-register it.
-const useWindowEvent = <K extends keyof WindowEventMap>(type: K, handler: (event: WindowEventMap[K]) => void) => {
+type EventMapOf<T> = T extends Window ? WindowEventMap : T extends Document ? DocumentEventMap : never;
+
+// Listens for `type` events on `target`. The listener is registered once per
+// target and event type; the latest handler is read from a ref, so passing a
+// new handler on each render does not re-register it.
+export const useEventListener = <T extends Window | Document, K extends keyof EventMapOf<T> & string>(
+  target: T,
+  type: K,
+  handler: (event: EventMapOf<T>[K]) => void,
+) => {
   const handlerRef = useRef(handler);
 
   useEffect(() => {
@@ -11,12 +17,17 @@ const useWindowEvent = <K extends keyof WindowEventMap>(type: K, handler: (event
   }, [handler]);
 
   useEffect(() => {
-    const listener = (event: WindowEventMap[K]) => handlerRef.current(event);
-    window.addEventListener(type, listener);
+    // The DOM types addEventListener's event as Event for a generic target; EventMapOf<T> names the real type
+    const listener = (event: Event) => handlerRef.current(event as EventMapOf<T>[K]);
+    target.addEventListener(type, listener);
     return () => {
-      window.removeEventListener(type, listener);
+      target.removeEventListener(type, listener);
     };
-  }, [type]);
+  }, [target, type]);
+};
+
+const useWindowEvent = <K extends keyof WindowEventMap>(type: K, handler: (event: WindowEventMap[K]) => void) => {
+  useEventListener(window, type, handler);
 };
 
 export default useWindowEvent;
