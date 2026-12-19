@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import type { SolvedGame } from '../src/types';
+import stockPuzzles from '../src/puzzles/top95';
 import {
   COLORS,
   EMPTY,
@@ -23,6 +24,7 @@ const highlightOptions = {
 const START = new Date('2026-01-01T09:00:00').getTime();
 
 const STOCK_PUZZLE_1 = '4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......';
+const STOCK_PUZZLE_3 = stockPuzzles[2];
 
 // The clock stays paused so the timer reads 0:00. Each step runs it just long
 // enough for a frame and pending timeouts, well under the timer's 1-second tick.
@@ -188,6 +190,21 @@ test.describe('dialog screenshots', () => {
 test.describe('history screenshots', () => {
   test.use({ locale: 'en-US', timezoneId: 'America/Toronto' });
   test.beforeEach(pauseClock);
+
+  test('new game, stock puzzle list with solved puzzles', async ({ page }) => {
+    const solveHistory: SolvedGame[] = [
+      { solvedAt: new Date('2026-12-19T15:42:00-05:00').getTime(), puzzle: STOCK_PUZZLE_3, source: 'stock', elapsed: 3_723_000 },
+      { solvedAt: new Date('2026-09-30T20:05:00-04:00').getTime(), puzzle: STOCK_PUZZLE_1, source: 'stock', elapsed: 581_000 },
+    ];
+    await open(page, PUZZLE, { solveHistory });
+    const dialog = await openDialog(page, page.getByRole('button', { name: 'New' }));
+    await dialog.locator('[aria-haspopup="listbox"]').click();
+    await page.getByRole('option').first().waitFor();
+    await page.clock.runFor(1000);
+    // Keep the pointer off the list so no option shows a hover state
+    await page.mouse.move(790, 890);
+    await expect(page).toHaveScreenshot('new-game-stock-list-solved.png');
+  });
 
   test('history with solved games', async ({ page }) => {
     const solveHistory: SolvedGame[] = [

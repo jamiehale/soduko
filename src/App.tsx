@@ -236,6 +236,7 @@ const App = () => {
       )}
       {showNewGame && (
         <NewGameDialog
+          solvedGames={solvedGames}
           onNewGame={handleConfirmNewGame}
           onCancel={handleCancelNewGame}
         />

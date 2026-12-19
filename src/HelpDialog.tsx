@@ -40,7 +40,7 @@ const HelpDialog = ({
         The timer stops when the puzzle is solved. Click the pause button to pause the game and blur the board. The game also pauses itself when you switch to another tab, window, or app.
       </DialogContentText>
       <DialogContentText>
-        Click the history button to see the puzzles you have solved, when you solved each one, and how long each took.
+        Click the history button to see the puzzles you have solved, when you solved each one, and how long each took. The New Game list marks each stock puzzle you have solved, with the day you last solved it.
       </DialogContentText>
       <DialogContentText>
         Custom puzzles should be 81 characters long, using 1-9 and either &quot;.&quot; or &quot;0&quot; for blanks.
