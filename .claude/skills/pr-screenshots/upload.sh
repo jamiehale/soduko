@@ -18,11 +18,18 @@ if ! gh api "repos/$repo/branches/$branch" >/dev/null 2>&1; then
 fi
 
 sha=
+body=$(mktemp)
+trap 'rm -f "$body"' EXIT
+
+# The request goes in a file: a screenshot's base64 passed with -f can exceed the argument length limit
 upload() {
   local file=$1 path=$2
-  sha=$(gh api -X PUT "repos/$repo/contents/$path" \
-    -f message="Screenshots for PR #$pr" -f branch="$branch" \
-    -f content="$(base64 -w0 "$file")" --jq .commit.sha)
+  {
+    printf '{"message":"Screenshots for PR #%s","branch":"%s","content":"' "$pr" "$branch"
+    base64 -w0 "$file"
+    printf '"}'
+  } > "$body"
+  sha=$(gh api -X PUT "repos/$repo/contents/$path" --input "$body" --jq .commit.sha)
 }
 
 declare -A before after
