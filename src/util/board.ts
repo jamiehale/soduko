@@ -151,3 +151,5 @@ export const sameCell = (a: Cell, b: Cell) => a.type === b.type
   && sameNumbers(getCellStrikes(a), getCellStrikes(b));
 
 export const sameBoard = (a: Board, b: Board) => a.length === b.length && a.every((cell, i) => sameCell(cell, b[i]));
+
+export const puzzleFromBoard = (board: Board) => board.map((cell) => (isGivenCell(cell) ? String(cell.value) : '.')).join('');

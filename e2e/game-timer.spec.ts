@@ -262,6 +262,21 @@ test.describe('open dialogs stop the timer', () => {
     await expect(timer(page)).toHaveText('2:01');
   });
 
+  test('history holds the time and the timer counts on after it closes', async ({ page }) => {
+    await openAtStart(page);
+    await run(page, 120);
+    await page.getByTestId('history').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await run(page, 60);
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toBeHidden();
+    await expectRunning(page);
+    await expect(timer(page)).toHaveText('2:00');
+    await run(page, 1);
+    await expect(timer(page)).toHaveText('2:01');
+  });
+
   test('focus lost behind a dialog pauses the game once it closes', async ({ page }) => {
     await openAtStart(page);
     await openHelp(page);

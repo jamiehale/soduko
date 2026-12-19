@@ -29,8 +29,8 @@ Source files containing JSX use `.tsx`; the rest use `.ts`. `package.json` sets 
 
 - **Unit** (`src/**/__tests__/`): pure `src/util/` functions, the exported `boardReducer`/`selectionReducer`, and `useGame`/`useHighlight` (plain functions, called directly). They use Vitest globals (`describe`/`it`/`expect`); none need a DOM, so Vitest runs in the `node` environment. Tests are type-checked like the app, so test data must be valid cells and actions.
 - **E2E** (`e2e/*.spec.ts`): one spec per capability in `openspec/specs/`, plus `visual.spec.ts` (screenshots in `e2e/visual.spec.ts-snapshots/`, Linux/Chromium-specific; Playwright names the folder after the spec file, so renaming the spec means moving the folder with `git mv`). Screenshots compare with a per-pixel `threshold` of 0.05 (`playwright.config.ts`); Playwright's default 0.2 can't tell the peer (`#ddf`) and related (`#ffff44`) backgrounds from white. These are the regression gate for dependency upgrades and must not depend on React/MUI internals.
-- DOM hooks for tests: `data-testid="board"`, `data-cell="<index>"` on each cell, and `data-testid` `help`/`undo`/`redo` on the icon buttons. Keep them when refactoring components.
-- `e2e/helpers.ts` seeds a game by writing the saved-game format to `localStorage` before load (`open(page, puzzle, { values, marks, history, future, timer })`; `timer` seeds `soduko-timer`) and reads cell value/marks/colors from the DOM. Assert highlight state through computed colors.
+- DOM hooks for tests: `data-testid="board"`, `data-cell="<index>"` on each cell, and `data-testid` `help`/`undo`/`redo`/`history` on the icon buttons, and `solved-game`/`mini-puzzle` in the History dialog. Keep them when refactoring components.
+- `e2e/helpers.ts` seeds a game by writing the saved-game format to `localStorage` before load (`open(page, puzzle, { values, marks, history, future, timer, solveHistory })`; `timer` seeds `soduko-timer`, `solveHistory` seeds `soduko-solve-history` as a list or raw text; `savedSolveHistory(page)` reads it back) and reads cell value/marks/colors from the DOM. Assert highlight state through computed colors.
 - `e2e/fixtures/saved-game-v0.2.2.json` is a real v0.2.2 save; never regenerate it. `e2e/capture-fixture.ts` exists only to capture fixtures for future formats; run it with `node e2e/capture-fixture.ts <name>` against `npm start` (Node strips the types, so it uses only erasable syntax).
 
 ## CI and deployment
@@ -38,7 +38,7 @@ Source files containing JSX use `.tsx`; the rest use `.ts`. `package.json` sets 
 - **`.github/workflows/ci.yml`** runs on every pull request except docs-only ones (the same `paths-ignore` list as `deploy.yml`) and is also called by the deploy workflow. It runs `npm ci`, `npm run typecheck`, `npx vitest run`, `npm run lint`, `npm run build`, and `npm run test:e2e`, then uploads `build/` as the `build` artifact (and the Playwright report on failure). Node comes from `.nvmrc`. It is pinned to `runs-on: ubuntu-24.04` because the visual baselines pass there; moving to a newer image is a deliberate change that needs the visual suite checked first.
 - **`.github/workflows/deploy.yml`** runs on push to `main` and by hand (`workflow_dispatch`). Pushes that touch only `openspec/**`, `.claude/**`, `README.md`, `CLAUDE.md`, or `GLOSSARY.md` don't deploy (`paths-ignore`); a push that also touches anything else does. It runs CI, then deploys that exact `build` artifact without rebuilding, against the `production` environment (only `main` may deploy). Deploys queue; they never overlap.
 - **Hosting:** a Cloudflare Worker with static assets, configured in `wrangler.jsonc` (no script; `assets.directory` is `./build`). The deploy job checks out only `wrangler.jsonc` and runs `wrangler deploy` through `cloudflare/wrangler-action`. Wrangler's version is pinned in `deploy.yml`, not in `package.json`; deploy by hand with `npx wrangler@<that version> deploy` after `npm run build`. Each deploy replaces the whole site at once.
-- **Domain:** `soduko.me` is the Worker's custom domain (`routes` in `wrangler.jsonc`), and its DNS is in Cloudflare. `workers_dev` is off and `www` redirects to the root (a Cloudflare Redirect Rule), so the site has one origin: saved games (and the timer) live in `localStorage`, which is per origin.
+- **Domain:** `soduko.me` is the Worker's custom domain (`routes` in `wrangler.jsonc`), and its DNS is in Cloudflare. `workers_dev` is off and `www` redirects to the root (a Cloudflare Redirect Rule), so the site has one origin: saved games (and the timer and solve history) live in `localStorage`, which is per origin.
 - **Environment `production`:**
   - secret: `CLOUDFLARE_API_TOKEN` (limited to the account and the `soduko.me` zone: Workers Scripts Edit, Workers Routes Edit)
   - variable: `CLOUDFLARE_ACCOUNT_ID`
@@ -75,6 +75,8 @@ Source files containing JSX use `.tsx`; the rest use `.ts`. `package.json` sets 
 | game | `{ board, history, future }`, `Game`, `BoardAction` |
 | paused | `isPaused`, `paused` in `useTimer` |
 | timer | `useTimer`, `timerReducer`, `Timer` |
+| solved game | `SolvedGame`, `PuzzleSource`, `puzzleSource` |
+| solve history | `useSolveHistory`, `solvedGames`, `addSolvedGame`, `HistoryDialog` |
 
 ## Architecture
 
@@ -96,6 +98,7 @@ Saves from before v0.4.0 used `'puzzle'`/`'user'`; `migrateSavedGame` (`src/util
 - `game.ts` — derives `isSolved` and `errorCells` (conflicts) from the board each render.
 - `highlight.ts` — derives which rows/columns/boxes/value to highlight from the selection.
 - `timer.ts` — `useTimer({ isSolved, isHeld })`: a reducer holding `{ elapsed, stopped, paused }`. It counts with a 1-second interval measured by `Date.now()`, stops when solved, pauses on window `blur` and on the page going hidden, and holds (without pausing) while `isHeld` (a dialog is open). Saves `{ elapsed, stopped }` to `localStorage` under `soduko-timer`, apart from the game; `paused` is not saved, but a game with time on the clock loads paused. `timerReducer` is exported for unit tests.
+- `solve-history.ts` — `useSolveHistory()`: the solved games, newest first, saved to `localStorage` under `soduko-solve-history`, apart from the game. `App.tsx` adds one when `timer.isStopped` turns true (once per game, since only a new game or Reset clears `stopped`), skipping the stop of a solved save that had no saved time. The puzzle comes from the board's given cells (`puzzleFromBoard`), and Stock or Custom from matching the stock list (`puzzleSource` in `util/puzzle.ts`).
 - `confirmation.ts` — generic confirm-before-action dialog state.
 - `window-event.ts` — `useWindowEvent(type, handler)`, typed by the event name (`keyof WindowEventMap`): one `window` listener per event type, latest handler read from a ref. Drives the keyboard input.
 - `logging-reducer.ts` — debug wrapper for reducers (not used by default).
@@ -108,7 +111,7 @@ Saves from before v0.4.0 used `'puzzle'`/`'user'`; `migrateSavedGame` (`src/util
 
 **MUI theme (`src/mui-theme.ts`).** The app was designed on Material-UI v4, and the visual baselines lock that look in. The theme restores v4 defaults that later MUI versions changed: indigo/pink palette, `inherit`-colored buttons, `standard` text fields, pink tab indicator with inherited tab text, `hover`-only link underline, v4 tab sizing (160px min width from `sm` up — it sets the New Game dialog's width), and v4 dialog spacing (`DialogContent` padding, 12px below each `DialogContentText`). Don't remove an override without checking the visual suite.
 
-**Layout.** `App.tsx` centers a `Stack` whose children stretch to the board's width (so the subtitle right-aligns to the board); `Header` is a fragment, so it's wrapped in a `div` to stay one Stack item. The `Timer` row (`data-testid` `timer` and `pause`) sits between the header and the board, right-aligned. The control row is a `Grid` with three `size={4}` columns.
+**Layout.** `App.tsx` centers a `Stack` whose children stretch to the board's width (so the subtitle right-aligns to the board); `Header` is a fragment, so it's wrapped in a `div` to stay one Stack item. The `Timer` row sits between the header and the board: the history button (`data-testid="history"`) on the left, the time and pause button (`data-testid` `timer` and `pause`) on the right. `HistoryDialog` lists solved games (`data-testid="solved-game"`) with a `MiniPuzzle` each (`data-testid="mini-puzzle"`). The control row is a `Grid` with three `size={4}` columns.
 
 ## Conventions
 

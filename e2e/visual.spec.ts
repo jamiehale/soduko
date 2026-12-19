@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import type { SolvedGame } from '../src/types';
 import {
   COLORS,
   EMPTY,
@@ -20,6 +21,8 @@ const highlightOptions = {
 };
 
 const START = new Date('2026-01-01T09:00:00').getTime();
+
+const STOCK_PUZZLE_1 = '4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......';
 
 // The clock stays paused so the timer reads 0:00. Each step runs it just long
 // enough for a frame and pending timeouts, well under the timer's 1-second tick.
@@ -179,6 +182,28 @@ test.describe('dialog screenshots', () => {
       el.textContent = 'soduko vX.Y.Z';
     });
     await expect(page).toHaveScreenshot('help.png');
+  });
+});
+
+test.describe('history screenshots', () => {
+  test.use({ locale: 'en-US', timezoneId: 'America/Toronto' });
+  test.beforeEach(pauseClock);
+
+  test('history with solved games', async ({ page }) => {
+    const solveHistory: SolvedGame[] = [
+      { solvedAt: new Date('2026-12-19T15:42:00-05:00').getTime(), puzzle: PUZZLE, source: 'custom', elapsed: 3_723_000 },
+      { solvedAt: new Date('2026-12-18T20:05:00-05:00').getTime(), puzzle: STOCK_PUZZLE_1, source: 'stock', elapsed: 581_000 },
+      { solvedAt: new Date('2026-12-17T08:30:00-05:00').getTime(), puzzle: EMPTY, source: 'custom', elapsed: 45_000 },
+    ];
+    await open(page, PUZZLE, { solveHistory });
+    await openDialog(page, page.getByTestId('history'));
+    await expect(page).toHaveScreenshot('history.png');
+  });
+
+  test('history, empty', async ({ page }) => {
+    await open(page, PUZZLE);
+    await openDialog(page, page.getByTestId('history'));
+    await expect(page).toHaveScreenshot('history-empty.png');
   });
 });
 
