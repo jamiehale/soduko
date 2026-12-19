@@ -48,3 +48,14 @@ export type Highlight = {
 };
 
 export type HighlightLevel = 'selected' | 'peer' | 'related';
+
+export type SavedTimer = { elapsed: number; stopped: boolean };
+
+export type TimerState = SavedTimer & { paused: boolean };
+
+export type TimerAction =
+  | { type: 'tick'; payload: { ms: number } }
+  | { type: 'pause' }
+  | { type: 'resume' }
+  | { type: 'restart' }
+  | { type: 'stop' };

@@ -25,7 +25,18 @@ test('help calls starting patterns puzzles, not boards', async ({ page }) => {
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Start a new game with a stock puzzle, or enter a custom puzzle.');
   await expect(dialog).toContainText('Stock puzzles were shamelessly stolen');
-  await expect(dialog).not.toContainText(/board/i);
+  // The pause text names the board itself, which is fine; only puzzles must not be called boards
+  const text = (await dialog.textContent()) ?? '';
+  expect(text.replace('blur the board', '')).not.toMatch(/board/i);
+});
+
+test('help explains the timer and pause', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('help').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('The timer stops when the puzzle is solved.');
+  await expect(dialog).toContainText('Click the pause button to pause the game and blur the board.');
+  await expect(dialog).toContainText('The game also pauses itself when you switch to another tab, window, or app.');
 });
 
 test('okay closes help without changing the game', async ({ page }) => {

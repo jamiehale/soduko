@@ -10,12 +10,23 @@ const cellKey = (row: number, column: number) => `${row}|${column}`;
 const Cell = styled(UnstyledCell)``;
 
 const Container = styled.div`
+  position: relative;
+`;
+
+const Cells = styled.div<{ $paused: boolean }>`
   display: grid;
   grid-template-columns: repeat(9, 50px);
+  ${({ $paused }) => $paused && 'filter: blur(12px);'}
 
   ${Cell} {
     height: 50px;
   }
+`;
+
+const ResumeOverlay = styled.div`
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
 `;
 
 const highlightLevel = (row: number, column: number, box: number, cell: CellModel, selected: boolean, highlight: Highlight): HighlightLevel | undefined => {
@@ -44,6 +55,8 @@ const Board = ({
   onMouseDown,
   onMouseUp,
   onMouseOver,
+  isPaused,
+  onResume,
 }: {
   game: BoardModel;
   selectedCells: number[];
@@ -52,6 +65,8 @@ const Board = ({
   onMouseDown: (cell: number) => void;
   onMouseUp: (cell: number) => void;
   onMouseOver: (cell: number) => void;
+  isPaused: boolean;
+  onResume: () => void;
 }) => {
   const { borderPropsFor } = useBorder();
 
@@ -60,8 +75,8 @@ const Board = ({
       key={cellKey(rowFromCount(i), columnFromCount(i))}
       data-cell={i}
       cell={cell}
-      highlight={highlightLevel(rowFromCount(i), columnFromCount(i), boxFromCount(i), cell, selectedCells.includes(i), highlight)}
-      error={errorCells.includes(i)}
+      highlight={isPaused ? undefined : highlightLevel(rowFromCount(i), columnFromCount(i), boxFromCount(i), cell, selectedCells.includes(i), highlight)}
+      error={!isPaused && errorCells.includes(i)}
       onMouseDown={() => onMouseDown(i)}
       onMouseUp={() => onMouseUp(i)}
       onMouseOver={() => onMouseOver(i)}
@@ -71,7 +86,10 @@ const Board = ({
 
   return (
     <Container data-testid="board">
-      {cells}
+      <Cells $paused={isPaused}>
+        {cells}
+      </Cells>
+      {isPaused && <ResumeOverlay data-testid="resume-overlay" onClick={onResume} />}
     </Container>
   );
 };

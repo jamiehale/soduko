@@ -23,9 +23,14 @@ import type { Game } from '../src/types';
 
 const STOCK_PUZZLE_1 = '4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......';
 
+// A game with time on the clock loads paused; these tests are about the board, so play on
 const reload = async (page: Page) => {
   await page.reload();
   await page.getByTestId('board').waitFor();
+  const resume = page.getByRole('button', { name: 'Resume' });
+  if (await resume.isVisible()) {
+    await resume.click();
+  }
 };
 
 const openRaw = async (page: Page, raw: string | null) => {

@@ -97,4 +97,7 @@ The board plus its undo and redo history. This is what is saved.
 _Avoid_: Session, save
 
 **Paused**:
-The state where the game ignores keyboard input, which holds while any dialog is open.
+The state where the timer stops and the game ignores keyboard input: while a dialog is open, after the player clicks pause, or after the page loses focus. In the last two the board is blurred.
+
+**Timer**:
+The playing time of the current game. It starts at 0:00 with each new game or reset and stops for good when the board is solved.

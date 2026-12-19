@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
 import Container from '@mui/material/Container';
 import Box from '@mui/material/Box';
@@ -20,8 +20,10 @@ import useGame from './hooks/game';
 import useConfirmation from './hooks/confirmation';
 import useWindowEvent from './hooks/window-event';
 import useAutoSet from './hooks/auto-set';
+import useTimer from './hooks/timer';
 import { isGivenCell, isValueSet } from './util/cell';
 import Board from './Board';
+import Timer from './Timer';
 import theme from './theme';
 import ConfirmationDialog from './ConfirmationDialog';
 import NewGameDialog from './NewGameDialog';
@@ -46,7 +48,7 @@ const App = () => {
   const {
     confirming: showReset,
     confirm: confirmReset,
-    handleConfirm: handleConfirmReset,
+    handleConfirm: confirmResetDialog,
     handleCancel: handleCancelReset,
   } = useConfirmation(handleReset);
 
@@ -56,9 +58,28 @@ const App = () => {
     clearHighlightDigit(selectionDispatch);
   }, [boardDispatch, selectionDispatch, cancelAutoSet]);
 
-  const { confirming: showNewGame, confirm: confirmNewGame, handleConfirm: handleConfirmNewGame, handleCancel: handleCancelNewGame } = useConfirmation(handleNewGame);
+  const { confirming: showNewGame, confirm: confirmNewGame, handleConfirm: confirmNewGameDialog, handleCancel: handleCancelNewGame } = useConfirmation(handleNewGame);
 
-  const isPaused = showNewGame || showReset || showHelp;
+  const isDialogOpen = showNewGame || showReset || showHelp;
+  const timer = useTimer({ isSolved, isHeld: isDialogOpen });
+  const isPaused = timer.isPaused || isDialogOpen;
+
+  // Restarting lives here, not in handleReset and handleNewGame: useTimer needs the dialog state those confirmations return
+  const handleConfirmReset = () => {
+    confirmResetDialog();
+    timer.restart();
+  };
+
+  const handleConfirmNewGame = (puzzle: string) => {
+    confirmNewGameDialog(puzzle);
+    timer.restart();
+  };
+
+  useEffect(() => {
+    if (timer.isPaused) {
+      cancelAutoSet();
+    }
+  }, [timer.isPaused, cancelAutoSet]);
 
   const handleMouseDown = (cell: number) => {
     mouseDown(selectionDispatch, cell);
@@ -140,6 +161,13 @@ const App = () => {
             <div>
               <Header />
             </div>
+            <Timer
+              elapsed={timer.elapsed}
+              isPaused={timer.isPaused}
+              isStopped={timer.isStopped}
+              onPause={timer.pause}
+              onResume={timer.resume}
+            />
             <Board
               game={board}
               selectedCells={selectedCells}
@@ -148,6 +176,8 @@ const App = () => {
               onMouseDown={handleMouseDown}
               onMouseUp={handleMouseUp}
               onMouseOver={handleMouseOver}
+              isPaused={timer.isPaused}
+              onResume={timer.resume}
             />
             <Grid container sx={{ alignItems: 'center' }}>
               <Grid size={4}>
@@ -159,14 +189,16 @@ const App = () => {
                   <Typography variant="h5" align="center">Solved</Typography>
                 ) : (
                   <Tooltip title="Fill pencil marks">
-                    <IconButton data-testid="fill-marks" onClick={handleFillMarks}><EditNoteIcon /></IconButton>
+                    <span>
+                      <IconButton data-testid="fill-marks" onClick={handleFillMarks} disabled={timer.isPaused}><EditNoteIcon /></IconButton>
+                    </span>
                   </Tooltip>
                 )}
               </Grid>
               <Grid size={4}>
                 <IconButton data-testid="help" onClick={() => setShowHelp(true)}><HelpIcon /></IconButton>
-                <IconButton data-testid="undo" onClick={handleUndo} disabled={!canUndo}><UndoIcon /></IconButton>
-                <IconButton data-testid="redo" onClick={handleRedo} disabled={!canRedo}><RedoIcon /></IconButton>
+                <IconButton data-testid="undo" onClick={handleUndo} disabled={!canUndo || timer.isPaused}><UndoIcon /></IconButton>
+                <IconButton data-testid="redo" onClick={handleRedo} disabled={!canRedo || timer.isPaused}><RedoIcon /></IconButton>
               </Grid>
             </Grid>
           </Stack>
