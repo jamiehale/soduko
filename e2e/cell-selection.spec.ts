@@ -438,6 +438,19 @@ test.describe('while the game is paused', () => {
     expect(await cellBackground(page, 40)).toBe(COLORS.selected);
   });
 
+  test('a digit while History is open highlights nothing on the board', async ({ page }) => {
+    await open(page, EMPTY, options);
+    await page.getByTestId('history').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('7');
+    await settle(page);
+    expect(await backgrounds(page, [0, 40, 80])).toEqual({
+      0: COLORS.white,
+      40: COLORS.white,
+      80: COLORS.white,
+    });
+  });
+
   test('keys work again after the dialog closes', async ({ page }) => {
     await open(page, EMPTY, options);
     await customPuzzleField(page);

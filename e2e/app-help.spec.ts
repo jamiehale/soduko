@@ -39,6 +39,13 @@ test('help explains the timer and pause', async ({ page }) => {
   await expect(dialog).toContainText('The game also pauses itself when you switch to another tab, window, or app.');
 });
 
+test('help explains the solve history', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('help').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Click the history button to see the puzzles you have solved, when you solved each one, and how long each took.');
+});
+
 test('okay closes help without changing the game', async ({ page }) => {
   await open(page, PUZZLE, { values: { 0: 5 } });
   const before = await boardValues(page);

@@ -17,7 +17,9 @@ import {
   boardWithToggledStrike,
   boardWithSetValue,
   sameBoard,
+  puzzleFromBoard,
 } from '../board';
+import { decode } from '../decoder';
 import { makeCell } from '../cell';
 import { range } from '../range';
 import type { Board, Cell } from '../../types';
@@ -743,5 +745,17 @@ describe('sameBoard', () => {
   it('treats missing struck marks as empty', () => {
     const board = emptyBoard();
     expect(sameBoard(board, board.with(0, { type: 'player', value: [], strikes: [] }))).toBe(true);
+  });
+});
+
+describe('puzzleFromBoard', () => {
+  it('keeps given values and blanks every player cell', () => {
+    const puzzle = `5.3${'.'.repeat(78)}`;
+    const board = makeBoard(decode(puzzle)).with(1, { type: 'player', value: 7 }).with(3, { type: 'player', value: [1, 2] });
+    expect(puzzleFromBoard(board)).toBe(puzzle);
+  });
+
+  it('is all blanks for a board with no given cells', () => {
+    expect(puzzleFromBoard(emptyBoard())).toBe('.'.repeat(81));
   });
 });

@@ -101,3 +101,10 @@ The state where the timer stops and the game ignores keyboard input: while a dia
 
 **Timer**:
 The playing time of the current game. It starts at 0:00 with each new game or reset and stops for good when the board is solved.
+
+**Solved game**:
+A record of one game the player solved: when it was solved, its puzzle, whether the puzzle was stock or custom, and the time on the timer.
+
+**Solve history**:
+Every solved game, newest first. It is kept apart from the game and survives new games and resets.
+_Avoid_: History alone (that is a game's undo and redo history), log, stats

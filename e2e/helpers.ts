@@ -3,10 +3,11 @@
 // they keep working across framework and styling-library upgrades.
 
 import type { Page } from '@playwright/test';
-import type { Board, Cell, Game, SavedTimer } from '../src/types';
+import type { Board, Cell, Game, SavedTimer, SolvedGame } from '../src/types';
 
 const STORAGE_KEY = 'soduko';
 const TIMER_KEY = 'soduko-timer';
+const SOLVE_HISTORY_KEY = 'soduko-solve-history';
 
 const COLORS = {
   white: 'rgb(255, 255, 255)',
@@ -44,6 +45,7 @@ export type GameOptions = BoardOptions & {
   history?: BoardSnapshot[];
   future?: BoardSnapshot[];
   timer?: SavedTimer;
+  solveHistory?: SolvedGame[] | string;
 };
 
 // Builds a board in the saved-game format from an 81-character puzzle string
@@ -94,10 +96,24 @@ const seedTimer = async (page: Page, timer: SavedTimer) => {
   }, args);
 };
 
-// Seeds a game, and a saved timer if given, and opens the app
+// Writes a saved solve history (a list, or raw text) before the app loads, on the first page load only, like seedRaw
+const seedSolveHistory = async (page: Page, solveHistory: SolvedGame[] | string) => {
+  const args: [string, string] = [SOLVE_HISTORY_KEY, typeof solveHistory === 'string' ? solveHistory : JSON.stringify(solveHistory)];
+  await page.addInitScript(([key, value]) => {
+    if (!window.sessionStorage.getItem('__seededSolveHistory')) {
+      window.sessionStorage.setItem('__seededSolveHistory', '1');
+      window.localStorage.setItem(key, value);
+    }
+  }, args);
+};
+
+// Seeds a game, and a saved timer and solve history if given, and opens the app
 const open = async (page: Page, puzzle = PUZZLE, options: GameOptions = {}) => {
   if (options.timer) {
     await seedTimer(page, options.timer);
+  }
+  if (options.solveHistory !== undefined) {
+    await seedSolveHistory(page, options.solveHistory);
   }
   await seed(page, buildState(puzzle, options));
   await page.goto('/');
@@ -183,6 +199,8 @@ const cancelNewGame = async (page: Page) => {
 
 const savedState = (page: Page) => page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? 'null'), STORAGE_KEY);
 
+const savedSolveHistory = (page: Page): Promise<SolvedGame[] | null> => page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? 'null'), SOLVE_HISTORY_KEY);
+
 export {
   COLORS,
   PUZZLE,
@@ -207,6 +225,7 @@ export {
   customPuzzleField,
   cancelNewGame,
   savedState,
+  savedSolveHistory,
 };
 
 // Reads every cell as [value or null, ...] in index order

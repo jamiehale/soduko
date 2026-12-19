@@ -59,3 +59,7 @@ export type TimerAction =
   | { type: 'resume' }
   | { type: 'restart' }
   | { type: 'stop' };
+
+export type PuzzleSource = 'stock' | 'custom';
+
+export type SolvedGame = { solvedAt: number; puzzle: string; source: PuzzleSource; elapsed: number };

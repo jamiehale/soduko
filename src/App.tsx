@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
 import Container from '@mui/material/Container';
 import Box from '@mui/material/Box';
@@ -21,7 +21,10 @@ import useConfirmation from './hooks/confirmation';
 import useWindowEvent from './hooks/window-event';
 import useAutoSet from './hooks/auto-set';
 import useTimer from './hooks/timer';
+import useSolveHistory from './hooks/solve-history';
 import { isGivenCell, isValueSet } from './util/cell';
+import { puzzleFromBoard } from './util/board';
+import { puzzleSource } from './util/puzzle';
 import Board from './Board';
 import Timer from './Timer';
 import theme from './theme';
@@ -29,6 +32,7 @@ import ConfirmationDialog from './ConfirmationDialog';
 import NewGameDialog from './NewGameDialog';
 import Header from './Header';
 import HelpDialog from './HelpDialog';
+import HistoryDialog from './HistoryDialog';
 import GitHubLink from './GitHubLink';
 
 const App = () => {
@@ -38,6 +42,8 @@ const App = () => {
   const highlight = useHighlight(selectedCells, board, typedDigit);
   const { start: startAutoSet, cancel: cancelAutoSet } = useAutoSet({ board, dispatch: boardDispatch });
   const [showHelp, setShowHelp] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const { solvedGames, addSolvedGame } = useSolveHistory();
   
   const handleReset = useCallback(() => {
     cancelAutoSet();
@@ -60,7 +66,7 @@ const App = () => {
 
   const { confirming: showNewGame, confirm: confirmNewGame, handleConfirm: confirmNewGameDialog, handleCancel: handleCancelNewGame } = useConfirmation(handleNewGame);
 
-  const isDialogOpen = showNewGame || showReset || showHelp;
+  const isDialogOpen = showNewGame || showReset || showHelp || showHistory;
   const timer = useTimer({ isSolved, isHeld: isDialogOpen });
   const isPaused = timer.isPaused || isDialogOpen;
 
@@ -74,6 +80,21 @@ const App = () => {
     confirmNewGameDialog(puzzle);
     timer.restart();
   };
+
+  const wasStopped = useRef(timer.isStopped);
+  // A solved save with no saved time loads with a running timer that stops at once; that stop is not a new solve
+  const stopsOnLoad = useRef(isSolved && !timer.isStopped);
+
+  useEffect(() => {
+    if (timer.isStopped && !wasStopped.current) {
+      if (!stopsOnLoad.current) {
+        const puzzle = puzzleFromBoard(board);
+        addSolvedGame({ solvedAt: Date.now(), puzzle, source: puzzleSource(puzzle), elapsed: timer.elapsed });
+      }
+      stopsOnLoad.current = false;
+    }
+    wasStopped.current = timer.isStopped;
+  }, [timer.isStopped, timer.elapsed, board, addSolvedGame]);
 
   useEffect(() => {
     if (timer.isPaused) {
@@ -167,6 +188,7 @@ const App = () => {
               isStopped={timer.isStopped}
               onPause={timer.pause}
               onResume={timer.resume}
+              onHistory={() => setShowHistory(true)}
             />
             <Board
               game={board}
@@ -216,6 +238,12 @@ const App = () => {
         <NewGameDialog
           onNewGame={handleConfirmNewGame}
           onCancel={handleCancelNewGame}
+        />
+      )}
+      {showHistory && (
+        <HistoryDialog
+          solvedGames={solvedGames}
+          onClose={() => setShowHistory(false)}
         />
       )}
       {showHelp && (

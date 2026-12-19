@@ -28,7 +28,7 @@ const MiniPuzzle = ({
   const { borderPropsFor } = useBorder();
 
   return (
-    <Container>
+    <Container data-testid="mini-puzzle">
       {decode(puzzle).map((value, i) => (
         <Cell
           key={i}
