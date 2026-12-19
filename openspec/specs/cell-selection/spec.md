@@ -242,7 +242,7 @@ While a digit N is highlighted, the highlighting SHALL reflect the current board
 - **THEN** after the auto-set the new 7 is shown in the selected style
 
 ### Requirement: A paused game ignores selection and highlight keys
-The game SHALL be paused while any dialog (New Game, Reset, or Help) is open, and while the player or the page has paused it (see game-timer). While the game is paused, typing a digit or pressing Escape SHALL NOT change the selection or the digit highlight. When the game is no longer paused, keys SHALL work as before. The paused state SHALL NOT be saved, though a game with saved playing time loads paused.
+The game SHALL be paused while any dialog (New Game, Reset, Help, or History) is open, and while the player or the page has paused it (see game-timer). While the game is paused, typing a digit or pressing Escape SHALL NOT change the selection or the digit highlight. When the game is no longer paused, keys SHALL work as before. The paused state SHALL NOT be saved, though a game with saved playing time loads paused.
 
 #### Scenario: Typing a custom puzzle
 - **WHEN** no cell is selected, the player opens New Game, picks Custom, and types digits into the puzzle field
@@ -263,3 +263,7 @@ The game SHALL be paused while any dialog (New Game, Reset, or Help) is open, an
 #### Scenario: Escape while player paused
 - **WHEN** a cell is selected, the player pauses the game, and presses Escape
 - **THEN** after resuming, the cell is still selected
+
+#### Scenario: Digit while History is open
+- **WHEN** no cell is selected, the History dialog is open, and the player types `5`
+- **THEN** no cell on the board is highlighted
