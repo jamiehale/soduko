@@ -32,3 +32,7 @@ The help icon button SHALL open a dialog titled "soduko v<version>", where <vers
 #### Scenario: Close help
 - **WHEN** the player clicks Okay
 - **THEN** the dialog closes and the game is unchanged
+
+#### Scenario: Timer explained
+- **WHEN** the Help dialog is open
+- **THEN** it explains that the timer stops when the puzzle is solved, that the pause button pauses the game and blurs the board, and that the game pauses itself when the player switches to another tab, window, or app
