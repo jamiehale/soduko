@@ -43,7 +43,7 @@ test('help explains the solve history', async ({ page }) => {
   await open(page);
   await page.getByTestId('help').click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Click the history button to see the puzzles you have solved, when you solved each one, and how long each took.');
+  await expect(dialog).toContainText('Click the history button to see the puzzles you have solved, when you solved each one, and how long each took. The New Game list marks each stock puzzle you have solved, with the day you last solved it.');
 });
 
 test('okay closes help without changing the game', async ({ page }) => {

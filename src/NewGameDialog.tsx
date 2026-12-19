@@ -1,4 +1,4 @@
-import { useCallback, useState, type ChangeEvent, type ComponentPropsWithoutRef, type SyntheticEvent } from 'react';
+import { useCallback, useMemo, useState, type ChangeEvent, type ComponentPropsWithoutRef, type SyntheticEvent } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
@@ -10,8 +10,13 @@ import TextField from '@mui/material/TextField';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import MenuItem from '@mui/material/MenuItem';
+import Typography from '@mui/material/Typography';
 import MiniPuzzle from './MiniPuzzle';
 import stockPuzzles from './puzzles/top95';
+import { lastSolvedAt, solvedAtFor } from './util/puzzle';
+import type { SolvedGame } from './types';
+
+const formatSolvedDay = (solvedAt: number) => new Date(solvedAt).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
 const TabPanel = ({
   children,
@@ -38,9 +43,11 @@ const TabPanel = ({
 );
 
 const NewGameDialog = ({
+  solvedGames,
   onNewGame,
   onCancel,
 }: {
+  solvedGames: SolvedGame[];
   onNewGame: (puzzle: string) => void;
   onCancel: () => void;
 }) => {
@@ -70,21 +77,29 @@ const NewGameDialog = ({
 
   const isValid = (tab === 0 && stockPuzzle.length > 0) || (tab === 1 && customPuzzle.length === 81);
 
-  const stockPuzzleOptions = stockPuzzles.map(
-    (stockPuzzle, i) => (
+  const latestSolves = useMemo(() => lastSolvedAt(solvedGames), [solvedGames]);
+
+  const stockPuzzleOptions = stockPuzzles.map((stockPuzzle, i) => {
+    const solvedAt = solvedAtFor(latestSolves, stockPuzzle);
+    return (
       <MenuItem
         key={i + 1}
         value={stockPuzzle}
       >
-        <Stack direction="row" sx={{ width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Stack direction="row" sx={{ width: '100%', columnGap: 2, justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             {i + 1}:
+            {solvedAt !== undefined && (
+              <Typography data-testid="solved-mark" variant="body2" color="textSecondary">
+                Solved {formatSolvedDay(solvedAt)}
+              </Typography>
+            )}
           </div>
           <MiniPuzzle puzzle={stockPuzzle} />
         </Stack>
       </MenuItem>
-    ),
-  );
+    );
+  });
 
   return (
     <Dialog

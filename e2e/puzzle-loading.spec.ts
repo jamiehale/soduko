@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import type { SolvedGame } from '../src/types';
 import {
   PUZZLE,
   EMPTY,
@@ -72,6 +73,76 @@ test.describe('stock puzzles', () => {
     await startButton(dialog).click();
     await expect(dialog).toBeHidden();
     expect(await boardValues(page)).toEqual(givenValues(STOCK_PUZZLE_1));
+  });
+});
+
+test.describe('solved stock puzzles are marked', () => {
+  test.use({ locale: 'en-US', timezoneId: 'America/Toronto' });
+
+  const solved = (puzzle: string, when: string, source: SolvedGame['source'] = 'stock'): SolvedGame => ({
+    solvedAt: new Date(when).getTime(),
+    puzzle,
+    source,
+    elapsed: 60_000,
+  });
+
+  const openStockList = async (page: Page) => {
+    const dialog = await openNewGame(page);
+    await dialog.locator('[aria-haspopup="listbox"]').click();
+    const options = page.getByRole('option');
+    await expect(options).toHaveCount(95);
+    return options;
+  };
+
+  const solvedMark = (option: Locator) => option.getByTestId('solved-mark');
+
+  test('shows the day a stock puzzle was solved', async ({ page }) => {
+    await open(page, EMPTY, { solveHistory: [solved(STOCK_PUZZLE_1, '2026-12-19T15:42:00-05:00')] });
+    const options = await openStockList(page);
+    await expect(solvedMark(options.first())).toHaveText('Solved Dec 19, 2026');
+    await expect(options.first()).not.toContainText('3:42');
+  });
+
+  test('shows no mark on an unsolved stock puzzle', async ({ page }) => {
+    await open(page, EMPTY, { solveHistory: [solved(STOCK_PUZZLE_1, '2026-12-19T15:42:00-05:00')] });
+    const options = await openStockList(page);
+    await expect(solvedMark(options.nth(1))).toHaveCount(0);
+  });
+
+  test('shows the most recent day once', async ({ page }) => {
+    await open(page, EMPTY, {
+      solveHistory: [
+        solved(STOCK_PUZZLE_1, '2026-12-19T15:42:00-05:00'),
+        solved(STOCK_PUZZLE_1, '2026-12-17T10:00:00-05:00'),
+      ],
+    });
+    const options = await openStockList(page);
+    await expect(solvedMark(options.first())).toHaveText('Solved Dec 19, 2026');
+  });
+
+  test('counts a stock puzzle solved from the Custom tab', async ({ page }) => {
+    await open(page, EMPTY, { solveHistory: [solved(STOCK_PUZZLE_1.replace(/\./g, '0'), '2026-12-19T15:42:00-05:00')] });
+    const options = await openStockList(page);
+    await expect(solvedMark(options.first())).toHaveText('Solved Dec 19, 2026');
+  });
+
+  test('shows no marks when only custom puzzles were solved', async ({ page }) => {
+    await open(page, EMPTY, { solveHistory: [solved(`1${STOCK_PUZZLE_1.slice(1)}`, '2026-12-19T15:42:00-05:00', 'custom')] });
+    const options = await openStockList(page);
+    await expect(page.getByTestId('solved-mark')).toHaveCount(0);
+    await expect(options.first()).toBeVisible();
+  });
+
+  test('uses the local day', async ({ page }) => {
+    await open(page, EMPTY, { solveHistory: [solved(STOCK_PUZZLE_1, '2026-12-19T23:30:00-05:00')] });
+    const options = await openStockList(page);
+    await expect(solvedMark(options.first())).toHaveText('Solved Dec 19, 2026');
+  });
+
+  test('shows no marks with an empty solve history', async ({ page }) => {
+    await open(page, EMPTY);
+    await openStockList(page);
+    await expect(page.getByTestId('solved-mark')).toHaveCount(0);
   });
 });
 
