@@ -208,7 +208,7 @@ test.describe('history screenshots', () => {
 
   test('history with solved games', async ({ page }) => {
     const solveHistory: SolvedGame[] = [
-      { solvedAt: new Date('2026-12-19T15:42:00-05:00').getTime(), puzzle: PUZZLE, source: 'custom', elapsed: 3_723_000 },
+      { solvedAt: new Date('2026-12-19T15:42:00-05:00').getTime(), puzzle: PUZZLE, source: 'stock', elapsed: 3_723_000 },
       { solvedAt: new Date('2026-12-18T20:05:00-05:00').getTime(), puzzle: STOCK_PUZZLE_1, source: 'stock', elapsed: 581_000 },
       { solvedAt: new Date('2026-12-17T08:30:00-05:00').getTime(), puzzle: EMPTY, source: 'custom', elapsed: 45_000 },
     ];
